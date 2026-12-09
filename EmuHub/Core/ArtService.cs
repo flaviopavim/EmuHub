@@ -8,9 +8,9 @@ namespace EmuHub.Core;
 public enum ArtKind { Boxart, Snap, Title }
 
 /// <summary>
-/// Busca capas, capturas de tela e ícones de console, com cache em disco (EmuHub\art).
-/// Fonte: repositórios abertos libretro-thumbnails e retroarch-assets, no GitHub.
-/// Só o NOME do arquivo do jogo vai na requisição, nada mais.
+/// Fetches covers, screenshots and console icons, cached on disk (EmuHub\art).
+/// Source: the open libretro-thumbnails and retroarch-assets repositories on GitHub.
+/// Only the game's file NAME is sent in the request, nothing else.
 /// </summary>
 public static partial class ArtService
 {
@@ -42,7 +42,7 @@ public static partial class ArtService
 
     static string Sanitize(string n) => BadChars().Replace(n, "_");
 
-    /// <summary>Variações de nome para tentar (os nomes do libretro seguem o padrão No-Intro).</summary>
+    /// <summary>Name variations to try (libretro names follow the No-Intro convention).</summary>
     static IEnumerable<string> NameCandidates(string raw)
     {
         var seen = new HashSet<string>();
@@ -60,8 +60,8 @@ public static partial class ArtService
         }
     }
 
-    // ------------------------------------------------------------------ capas
-    /// <summary>Caminho da imagem em cache (sem rede), ou null.</summary>
+    // ------------------------------------------------------------------ covers
+    /// <summary>Path of the cached image (no network), or null.</summary>
     public static string? Cached(Game g, ArtKind kind)
     {
         var p = PathFor(g, kind);
@@ -125,7 +125,7 @@ public static partial class ArtService
                 return png;
             }
 
-            // não achou em nenhuma variação: lembra para não tentar de novo por 14 dias
+            // not found under any variation: remember it so we do not retry for 14 days
             if (Environment.TickCount64 >= Interlocked.Read(ref _offlineUntil))
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(png)!);
@@ -144,7 +144,7 @@ public static partial class ArtService
         _ => "Titles",
     };
 
-    /// <summary>Baixa uma imagem. Null = não existe (404) ou sem rede (marca offline por 1 min).</summary>
+    /// <summary>Downloads an image. Null = does not exist (404) or no network (marks offline for 1 min).</summary>
     static async Task<byte[]?> FetchAsync(string url)
     {
         try
@@ -163,7 +163,7 @@ public static partial class ArtService
         }
     }
 
-    // ------------------------------------------------------------------ ícones dos consoles
+    // ------------------------------------------------------------------ console icons
     public static async Task<string?> GetSystemIconAsync(string systemId, bool download)
     {
         var name = SystemInfo.IconName(systemId);

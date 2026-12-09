@@ -1,11 +1,11 @@
-# Baixa emuladores open source (releases oficiais do GitHub) para ~\EmuHub\emulators\<nome>
+# Downloads open source emulators (official GitHub releases) into ~\EmuHub\emulators\<name>
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 $root = Join-Path $env:USERPROFILE 'EmuHub\emulators'
 $tmp  = Join-Path $env:TEMP 'emuhub-dl'
 New-Item -ItemType Directory -Force $root, $tmp | Out-Null
 
-# nome, repo, regex do asset (primeiro que casar, excluindo pdb/symbols/arm/linux)
+# name, repo, asset regex (first match, excluding pdb/symbols/arm/linux)
 $items = @(
   @{n='Mesen2';   r='SourMesen/Mesen2';        p='Windows.*\.zip$'},
   @{n='bsnes';    r='bsnes-emu/bsnes';         p='windows\.zip$'},
@@ -30,24 +30,24 @@ function Extract($file, $dest) {
 
 foreach ($it in $items) {
   $dest = Join-Path $root $it.n
-  if ((Test-Path $dest) -and (Get-ChildItem $dest -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1)) { "[skip] $($it.n) ja existe"; continue }
+  if ((Test-Path $dest) -and (Get-ChildItem $dest -Recurse -Filter *.exe -ErrorAction SilentlyContinue | Select-Object -First 1)) { "[skip] $($it.n) already exists"; continue }
   try {
     $rel = gh api "repos/$($it.r)/releases/latest" | ConvertFrom-Json
     $a = $rel.assets | Where-Object { $_.name -match $it.p -and $_.name -notmatch 'pdb|symbols|arm|linux|dbg' } | Select-Object -First 1
-    if (-not $a) { "[FALHA] $($it.n): nenhum asset casou ($($rel.tag_name))"; continue }
+    if (-not $a) { "[FAIL] $($it.n): no matching asset ($($rel.tag_name))"; continue }
     $f = Join-Path $tmp $a.name
-    "[baixando] $($it.n) $($rel.tag_name) $($a.name) $([math]::Round($a.size/1MB,1))MB"
+    "[downloading] $($it.n) $($rel.tag_name) $($a.name) $([math]::Round($a.size/1MB,1))MB"
     Invoke-WebRequest $a.browser_download_url -OutFile $f -UseBasicParsing
     if ($a.digest -match '^sha256:(.+)$') {
       $h = (Get-FileHash $f -Algorithm SHA256).Hash
-      if ($h -ne $Matches[1].ToUpper()) { "[FALHA] $($it.n): sha256 diferente"; Remove-Item $f; continue }
+      if ($h -ne $Matches[1].ToUpper()) { "[FAIL] $($it.n): sha256 mismatch"; Remove-Item $f; continue }
       "   sha256 ok"
-    } else { "   (sem digest publicado)" }
-    if (Extract $f $dest) { "[ok] $($it.n)" } else { "[FALHA] $($it.n): extracao" }
-  } catch { "[FALHA] $($it.n): $_" }
+    } else { "   (no published digest)" }
+    if (Extract $f $dest) { "[ok] $($it.n)" } else { "[FAIL] $($it.n): extraction" }
+  } catch { "[FAIL] $($it.n): $_" }
 }
 
-# Dolphin (nao usa GitHub releases)
+# Dolphin (not on GitHub releases)
 $dolDest = Join-Path $root 'Dolphin'
 if (-not (Test-Path $dolDest)) {
   try {
@@ -55,10 +55,10 @@ if (-not (Test-Path $dolDest)) {
     $m = [regex]::Match($page, 'https://dl\.dolphin-emu\.org/releases/[^"]+x64\.7z')
     if ($m.Success) {
       $f = Join-Path $tmp 'dolphin.7z'
-      "[baixando] Dolphin $($m.Value)"
+      "[downloading] Dolphin $($m.Value)"
       Invoke-WebRequest $m.Value -OutFile $f -UseBasicParsing
-      if (Extract $f $dolDest) { "[ok] Dolphin" } else { "[FALHA] Dolphin: extracao" }
-    } else { "[FALHA] Dolphin: link nao encontrado" }
-  } catch { "[FALHA] Dolphin: $_" }
+      if (Extract $f $dolDest) { "[ok] Dolphin" } else { "[FAIL] Dolphin: extraction" }
+    } else { "[FAIL] Dolphin: link not found" }
+  } catch { "[FAIL] Dolphin: $_" }
 } else { "[skip] Dolphin" }
-"FIM"
+"DONE"

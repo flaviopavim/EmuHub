@@ -1,9 +1,9 @@
 namespace EmuHub.Core;
 
-/// <summary>Metadados extras por console: nome no libretro-thumbnails e apelidos de pasta.</summary>
+/// <summary>Extra per-console metadata: libretro-thumbnails name and folder aliases.</summary>
 public static class SystemInfo
 {
-    /// <summary>Nome do console no repositório libretro-thumbnails (null = sem capas).</summary>
+    /// <summary>Console name in the libretro-thumbnails repository (null = no covers).</summary>
     static readonly Dictionary<string, string?> Art = new()
     {
         ["atari2600"] = "Atari - 2600",
@@ -48,7 +48,7 @@ public static class SystemInfo
 
     public static string? ArtName(string systemId) => Art.GetValueOrDefault(systemId);
 
-    /// <summary>Nome do ícone monocromático no retroarch-assets (pode não existir).</summary>
+    /// <summary>Monochrome icon name in retroarch-assets (may not exist).</summary>
     public static string? IconName(string systemId) => systemId switch
     {
         "ps4" => "Sony - PlayStation 4",
@@ -56,7 +56,7 @@ public static class SystemInfo
         _ => ArtName(systemId),
     };
 
-    /// <summary>Apelidos (normalizados: minúsculo, só letras e números) de nomes de pasta.</summary>
+    /// <summary>Folder name aliases (normalized: lower case, letters and digits only).</summary>
     public static readonly Dictionary<string, string[]> Aliases = new()
     {
         ["atari2600"] = ["atari2600", "2600", "a2600", "atari26"],

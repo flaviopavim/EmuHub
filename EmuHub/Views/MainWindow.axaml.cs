@@ -18,7 +18,7 @@ public partial class MainWindow : Window
 {
     enum Page { Systems, Games }
 
-    // medidas dos itens (têm que bater com o XAML)
+    // item sizes (must match the XAML)
 
     static readonly string[] Tints =
         ["#4F46E5", "#0891B2", "#DB2777", "#16A34A", "#D97706", "#7C3AED", "#DC2626", "#0D9488"];
@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyLanguage();
 
         SystemsRepeater.ItemsSource = _systems;
         GamesRepeater.ItemsSource = _games;
@@ -90,7 +91,7 @@ public partial class MainWindow : Window
             if (_page == Page.Systems) RebuildSystems(); else BuildGames();
         };
 
-        // ---- teclado e controle ----
+        // ---- keyboard and controller ----
         AddHandler(KeyDownEvent, OnKeyTunnel, RoutingStrategies.Tunnel);
         _pad.Action += a => Dispatcher.UIThread.Post(() => OnNav(a));
         _pad.ConnectedChanged += _ => Dispatcher.UIThread.Post(UpdateStatus);
@@ -101,16 +102,34 @@ public partial class MainWindow : Window
             _all = LibraryService.Load();
             ShowPage(Page.Systems);
             StartAnimations();
-            _ = BuildMontageAsync(); // usa as capas que já estão no cache
+            _ = BuildMontageAsync(); // uses the covers already in the cache
 
-            // 1ª vez sem índice, ou atualização automática: varre em segundo plano
+            // first run without an index, or automatic refresh: scans in the background
             if (_cfg.AutoScan || _all.Count == 0) await RescanAsync();
             _ = PrefetchCoversAsync();
         };
         Closed += (_, _) => { _pad.Dispose(); _scanCts?.Cancel(); _anim?.Stop(); };
     }
 
-    // =============================================================== animações
+
+    /// <summary>Sets the static texts of the main window in the current UI language.</summary>
+    void ApplyLanguage()
+    {
+        SurpriseBtn.Content = Loc.T("btn_surprise");
+        OnlyWithGames.Content = Loc.T("chk_only");
+        LibraryBtn.Content = Loc.T("btn_library");
+        SettingsBtn.Content = Loc.T("btn_console");
+        ExitBtn.Content = Loc.T("btn_exit");
+        ToolTip.SetTip(FullBtn, Loc.T("tip_fullscreen"));
+        BackBtn.Content = Loc.T("btn_back");
+        PlayBtn.Content = Loc.T("btn_play");
+        SearchBox.Watermark = Loc.T("search_console");
+        OnboardTitle.Text = Loc.T("onboard_title");
+        OnboardText.Text = Loc.T("onboard_text");
+        OnboardAdd.Content = Loc.T("onboard_add");
+    }
+
+    // =============================================================== animations
     sealed class MontageColumn
     {
         public required TranslateTransform Shift { get; init; }
@@ -135,7 +154,7 @@ public partial class MainWindow : Window
         {
             double t = _clock.Elapsed.TotalSeconds, dt = Math.Min(0.1, t - _lastT);
             _lastT = t;
-            if (_running) return; // joga sem gastar CPU com o fundo
+            if (_running) return; // while playing, do not spend CPU on the background
 
             foreach (var c in _montage)
             {
@@ -144,13 +163,13 @@ public partial class MainWindow : Window
                 c.Shift.Y = -c.Offset;
             }
 
-            // zoom lento no banner (efeito "Ken Burns") e fio de luz percorrendo o topo
+            // slow zoom on the banner ("Ken Burns" effect) and a light streak running along the top
             if (_kenBurns != null && GamesPage.IsVisible)
             {
                 double s = 1.10 + 0.05 * Math.Sin(t * 0.22);
                 _kenBurns.ScaleX = _kenBurns.ScaleY = s;
             }
-            // aurora: dois tons que dão a volta no círculo de cores bem devagar
+            // aurora: three hues that slowly travel around the color wheel
             if (Aurora.Background is LinearGradientBrush aur)
             {
                 aur.GradientStops[0].Color = new HsvColor(1, (t * 6) % 360, 0.85, 0.95).ToRgb();
@@ -163,7 +182,7 @@ public partial class MainWindow : Window
         _anim.Start();
     }
 
-    /// <summary>Entrada em cascata dos cards.</summary>
+    /// <summary>Cascading entrance of the cards.</summary>
     static async Task StaggerAsync(List<SystemVM> items)
     {
         await Task.Delay(60);
@@ -182,8 +201,8 @@ public partial class MainWindow : Window
         page.Opacity = 1;
     }
 
-    // =============================================================== montagem de fundo
-    /// <summary>Faz o mosaico inclinado de capas que rola devagar atrás da interface.</summary>
+    // =============================================================== background montage
+    /// <summary>Builds the tilted cover mosaic that scrolls slowly behind the interface.</summary>
     async Task BuildMontageAsync()
     {
         var files = new List<string>();
@@ -205,7 +224,7 @@ public partial class MainWindow : Window
             bitmaps.AddRange(loaded.Where(b => b != null)!);
         }
 
-        // poucas capas: completa com cartões coloridos dos consoles
+        // few covers: fill in with colored console cards
         var items = new List<Func<Control>>();
         foreach (var b in bitmaps) items.Add(() => CoverTile(b));
         var colors = Catalog.Systems.OrderBy(_ => rng.Next()).Take(14).ToList();
@@ -218,13 +237,13 @@ public partial class MainWindow : Window
         _montage.Clear();
 
         const int cols = 12, perColumn = 7;
-        const double pitch = 226; // altura do item + espaçamento
+        const double pitch = 226; // item height + spacing
         for (int c = 0; c < cols; c++)
         {
             var shift = new TranslateTransform();
             var stack = new StackPanel { Spacing = 16, Margin = new Thickness(9, 0), RenderTransform = shift };
             var sequence = Enumerable.Range(0, perColumn).Select(i => items[(c * 3 + i * 5) % items.Count]).ToList();
-            foreach (var make in sequence.Concat(sequence)) stack.Children.Add(make()); // 2x para o loop emendar
+            foreach (var make in sequence.Concat(sequence)) stack.Children.Add(make()); // 2x so the loop wraps seamlessly
             MontageCols.Children.Add(new Canvas { Width = 168, Height = 1500, ClipToBounds = false, Children = { stack } });
 
             _montage.Add(new MontageColumn
@@ -257,7 +276,7 @@ public partial class MainWindow : Window
         },
     };
 
-    /// <summary>Baixa em segundo plano algumas capas de cada console para a montagem e as pilhas dos cards.</summary>
+    /// <summary>Downloads a few covers per console in the background for the montage and the card mosaics.</summary>
     async Task PrefetchCoversAsync()
     {
         if (_prefetched || !_cfg.DownloadArt || _all.Count == 0) return;
@@ -270,28 +289,28 @@ public partial class MainWindow : Window
 
         await Task.WhenAll(sample.Select(g => ArtService.GetAsync(g, ArtKind.Boxart, true)));
         await BuildMontageAsync();
-        RebuildSystems(); // atualiza as pilhas de capas dos cards
+        RebuildSystems(); // refreshes the cover mosaics on the cards
     }
 
-    // =============================================================== biblioteca
+    // =============================================================== library
     async Task RescanAsync()
     {
         _scanCts?.Cancel();
         _scanCts = new CancellationTokenSource();
         var ct = _scanCts.Token;
 
-        Status("Atualizando biblioteca…");
+        Status(Loc.T("status_updating"));
         EmulatorLauncher.ClearCache();
         try
         {
-            var progress = new Progress<ScanProgress>(p => Status($"Varrendo… {p.Files} arquivos · {p.Found} jogos"));
+            var progress = new Progress<ScanProgress>(p => Status(Loc.T("status_scanning", p.Files, p.Found)));
             var r = await LibraryService.ScanAsync(_cfg, progress, ct);
             _all = r.Games;
             RebuildSystems();
             if (_page == Page.Games) BuildGames();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Status("Falha ao varrer: " + ex.Message); return; }
+        catch (Exception ex) { Status(Loc.T("status_scan_fail", ex.Message)); return; }
         UpdateStatus();
     }
 
@@ -325,7 +344,7 @@ public partial class MainWindow : Window
         OnboardPanel.IsVisible = empty;
         SystemsScroll.IsVisible = !empty;
         if (_page == Page.Systems)
-            Crumb.Text = empty ? "Bem-vindo! Adicione sua pasta de ROMs" : $"{_all.Count} jogos em {_bySystem.Count} consoles";
+            Crumb.Text = empty ? Loc.T("crumb_welcome") : Loc.T("crumb_stats", _all.Count, _bySystem.Count);
         RelayoutSystems();
         UpdateStatus();
     }
@@ -350,7 +369,7 @@ public partial class MainWindow : Window
         {
             EmptyText.Text = all.Count == 0
                 ? $"Nenhum jogo de {sys.Name} na biblioteca.\n\nUse 📚 Biblioteca para adicionar uma pasta com as ROMs."
-                : "Nenhum jogo corresponde à busca.";
+                : Loc.T("empty_no_match");
             ClearHero(sys);
         }
         else
@@ -358,7 +377,7 @@ public partial class MainWindow : Window
             SelectGame(0);
             GamesScroll.Offset = default;
         }
-        Crumb.Text = $"{sys.Name}  ·  {shown.Count} jogos";
+        Crumb.Text = Loc.T("crumb_system", sys.Name, shown.Count);
     }
 
     static int StableHash(string s)
@@ -371,7 +390,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // =============================================================== seleção
+    // =============================================================== selection
     void SelectSystem(int i)
     {
         if (_systems.Count == 0) return;
@@ -382,11 +401,11 @@ public partial class MainWindow : Window
         EnsureVisible(SystemsScroll, i / SystemCols(), _sysRowH, SystemsRepeater.Margin.Top, SystemsRepeater.Margin.Bottom);
     }
 
-    // =============================================================== layout responsivo
+    // =============================================================== responsive layout
     int _sysCols = 1;
     double _sysRowH = 200;
 
-    /// <summary>Escolhe colunas/tamanho para os consoles ocuparem a tela toda, todos do mesmo tamanho.</summary>
+    /// <summary>Picks columns/size so the consoles fill the whole screen, all the same size.</summary>
     void RelayoutSystems()
     {
         var m = SystemsRepeater.Margin;
@@ -395,7 +414,7 @@ public partial class MainWindow : Window
         int n = _systems.Count;
         if (w <= 0 || h <= 0 || n == 0) return;
 
-        // cada célula já inclui 7px de margem de cada lado do card (14px entre cards)
+        // each cell already includes a 7px margin on each side of the card (14px between cards)
         const double minW = 210, minH = 190, target = 1.15;
         int best = 1;
         double bestScore = double.MaxValue;
@@ -405,7 +424,7 @@ public partial class MainWindow : Window
             double cw = w / cols, ch = h / rows;
             if (cw < minW) break;
             double score = Math.Abs(Math.Log(cw / Math.Max(ch, minH) / target)) + 0.15 * (cols * rows - n);
-            if (ch < minH) score += 0.6; // não cabe sem rolar
+            if (ch < minH) score += 0.6; // does not fit without scrolling
             if (score < bestScore) { bestScore = score; best = cols; }
         }
 
@@ -418,8 +437,8 @@ public partial class MainWindow : Window
     }
 
 
-    // =============================================================== jogar direto
-    /// <summary>Abre o console do jogo e seleciona ele (e, se pedido, já inicia).</summary>
+    // =============================================================== play directly
+    /// <summary>Opens the game's console and selects it (and starts it if requested).</summary>
     async Task PlayGameAsync(Game g, bool launch)
     {
         if (_running) return;
@@ -439,7 +458,7 @@ public partial class MainWindow : Window
         var rng = new Random();
         var ready = _all.Where(g => Catalog.Systems.FirstOrDefault(s => s.Id == g.SystemId) is { } s
                                     && EmulatorLauncher.FindExe(_cfg, _cfg.EmulatorFor(s)) != null).ToList();
-        if (ready.Count == 0) { await MessageBox.Show(this, "EmuHub", "Nenhum jogo com emulador pronto ainda."); return; }
+        if (ready.Count == 0) { await MessageBox.Show(this, "EmuHub", Loc.T("msg_none_ready")); return; }
         await PlayGameAsync(ready[rng.Next(ready.Count)], launch: true);
     }
 
@@ -474,7 +493,7 @@ public partial class MainWindow : Window
         else if (bottom > off.Y + vh) sv.Offset = new Vector(off.X, bottom - vh);
     }
 
-    // =============================================================== páginas
+    // =============================================================== pages
     void ShowPage(Page p)
     {
         _page = p;
@@ -491,15 +510,15 @@ public partial class MainWindow : Window
 
         if (p == Page.Systems)
         {
-            Crumb.Text = "Biblioteca de jogos";
-            SearchBox.Watermark = "🔎  Buscar console…   ( / )";
-            HintText.Text = "←→↑↓ navegar  ·  Enter / A abrir  ·  F2 / Y configurar console  ·  / buscar";
+            Crumb.Text = Loc.T("crumb_home");
+            SearchBox.Watermark = Loc.T("search_console");
+            HintText.Text = Loc.T("hint_systems");
             RebuildSystems(animate: true);
         }
         else
         {
-            SearchBox.Watermark = "🔎  Buscar jogo…   ( / )";
-            HintText.Text = "←→↑↓ navegar  ·  Enter / A jogar  ·  Esc / B voltar  ·  LB RB página  ·  F2 / Y configurar";
+            SearchBox.Watermark = Loc.T("search_game");
+            HintText.Text = Loc.T("hint_games");
         }
     }
 
@@ -542,7 +561,7 @@ public partial class MainWindow : Window
 
         try
         {
-            await Task.Delay(180, ct); // espera o usuário parar de navegar antes de baixar
+            await Task.Delay(180, ct); // wait until the user stops navigating before downloading
 
             var path = await ArtService.GetAsync(g.Game, ArtKind.Snap, _cfg.DownloadArt)
                        ?? await ArtService.GetAsync(g.Game, ArtKind.Title, _cfg.DownloadArt);
@@ -553,7 +572,7 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { }
     }
 
-    // =============================================================== teclado / controle
+    // =============================================================== keyboard / controller
     void OnKeyTunnel(object? sender, KeyEventArgs e)
     {
         if (OwnedWindows.Count > 0) return;
@@ -674,7 +693,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    // =============================================================== jogar
+    // =============================================================== play
     async Task LaunchSelectedAsync()
     {
         if (_running) return;
@@ -684,17 +703,30 @@ public partial class MainWindow : Window
         var game = _games[_selGame];
         var emu = _cfg.EmulatorFor(sys.Def);
 
+        // Emulator not installed: offer to download and install it automatically.
+        if (EmulatorLauncher.FindExe(_cfg, emu) == null)
+        {
+            var installable = EmulatorInstaller.CanInstall(emu)
+                ? emu
+                : sys.Def.Emulators.FirstOrDefault(EmulatorInstaller.CanInstall);
+            if (installable != null && await InstallDialog.RunAsync(this, _cfg, installable))
+            {
+                emu = installable;
+                RebuildSystems(); // "emulator missing" badges
+            }
+        }
+
         var (proc, error) = EmulatorLauncher.Launch(_cfg, sys.Def, emu, game.Game);
         if (proc == null)
         {
-            Status("Não foi possível iniciar o jogo.");
-            await MessageBox.Show(this, "EmuHub", error ?? "Erro desconhecido.");
+            Status(Loc.T("status_cant_start"));
+            await MessageBox.Show(this, "EmuHub", error ?? Loc.T("err_unknown"));
             return;
         }
 
         _running = true;
-        _pad.Enabled = false; // o controle agora é do emulador
-        Status($"▶ Jogando: {game.Name}  ({emu.Name})");
+        _pad.Enabled = false; // the controller now belongs to the emulator
+        Status(Loc.T("status_playing", game.Name, emu.Name));
         try { await Task.Run(proc.WaitForExit); } catch { }
         _running = false;
         _pad.Enabled = true;
@@ -702,7 +734,7 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    // =============================================================== diálogos
+    // =============================================================== dialogs
     async Task OpenSettingsAsync()
     {
         if (_running || _selSys < 0 || _selSys >= _systems.Count) return;
@@ -734,10 +766,10 @@ public partial class MainWindow : Window
         if (_running) return;
         var pad = _pad.Connected switch
         {
-            0 => "nenhum controle detectado (teclado ativo)",
-            1 => "🎮 1 controle conectado",
-            var n => $"🎮 {n} controles conectados",
+            0 => Loc.T("pad_none"),
+            1 => Loc.T("pad_one"),
+            var n => Loc.T("pad_many", n),
         };
-        Status($"{_all.Count} jogos em {_bySystem.Count} consoles  ·  {pad}");
+        Status(Loc.T("status_summary", _all.Count, _bySystem.Count, pad));
     }
 }

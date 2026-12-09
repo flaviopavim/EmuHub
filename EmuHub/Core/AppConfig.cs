@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace EmuHub.Core;
 
-/// <summary>Configuração persistida em %USERPROFILE%\EmuHub\config.json.</summary>
+/// <summary>Settings persisted in %USERPROFILE%\EmuHub\config.json.</summary>
 public sealed class AppConfig
 {
     public bool Fullscreen { get; set; } = true;
@@ -10,19 +10,22 @@ public sealed class AppConfig
     public bool DownloadArt { get; set; } = true;
     public bool AutoScan { get; set; } = true;
 
-    /// <summary>Pastas que o usuário apontou para varrer em busca de ROMs.</summary>
+    /// <summary>UI language code ("en", "pt", "es", "ja", "zh") or empty to follow the system language.</summary>
+    public string Language { get; set; } = "";
+
+    /// <summary>Folders the user pointed to for scanning ROMs.</summary>
     public List<string> LibraryFolders { get; set; } = new();
     public string? RomsRoot { get; set; }
     public string? EmulatorsRoot { get; set; }
 
-    /// <summary>pathKey do emulador -> caminho do .exe</summary>
+    /// <summary>emulator pathKey -> .exe path</summary>
     public Dictionary<string, string> EmulatorPaths { get; set; } = new();
-    /// <summary>id do console -> pasta de ROMs (sobrescreve o padrão)</summary>
+    /// <summary>console id -> ROM folder (overrides the default)</summary>
     public Dictionary<string, string> RomFolders { get; set; } = new();
-    /// <summary>id do console -> id do emulador escolhido</summary>
+    /// <summary>console id -> chosen emulator id</summary>
     public Dictionary<string, string> SelectedEmulator { get; set; } = new();
 
-    // ---------- caminhos ----------
+    // ---------- paths ----------
     public static string HomeDir { get; } =
         Environment.GetEnvironmentVariable("EMUHUB_HOME") is { Length: > 0 } h
             ? h
@@ -46,7 +49,7 @@ public sealed class AppConfig
         return s.Emulators.FirstOrDefault(e => EmulatorLauncher.FindExe(this, e) != null) ?? s.Emulators[0];
     }
 
-    // ---------- persistência ----------
+    // ---------- persistence ----------
     public static AppConfig Load()
     {
         try
@@ -55,7 +58,7 @@ public sealed class AppConfig
             if (File.Exists(ConfigFile))
                 return JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(ConfigFile)) ?? new AppConfig();
         }
-        catch { /* config corrompida: começa do zero */ }
+        catch { /* corrupt config: start from scratch */ }
         return new AppConfig();
     }
 
@@ -67,10 +70,10 @@ public sealed class AppConfig
             File.WriteAllText(ConfigFile,
                 JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
-        catch { /* sem permissão: ignora */ }
+        catch { /* no permission: ignore */ }
     }
 
-    /// <summary>Cria as pastas roms\&lt;console&gt; e emulators para o usuário colar os arquivos.</summary>
+    /// <summary>Creates the roms\&lt;console&gt; and emulators folders so the user can drop files in.</summary>
     public void EnsureFolders()
     {
         try

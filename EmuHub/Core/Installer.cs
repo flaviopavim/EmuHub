@@ -5,9 +5,9 @@ using Microsoft.Win32;
 namespace EmuHub.Core;
 
 /// <summary>
-/// Instalador embutido: o EmuHub-Setup.exe é o próprio EmuHub.exe com um rodapé de 24 bytes
-/// (tamanho original + assinatura). Quando o programa acha esse rodapé em si mesmo, abre o assistente
-/// de instalação e copia a parte original para a pasta escolhida.
+/// Built-in installer: EmuHub-Setup.exe is EmuHub.exe itself with a 24-byte footer
+/// (original size + signature). When the program finds that footer in itself, it opens the setup wizard
+/// and copies the original part to the chosen folder.
 /// </summary>
 public static class Installer
 {
@@ -18,8 +18,8 @@ public static class Installer
 
     public static string ExePath => Environment.ProcessPath ?? "";
 
-    // ------------------------------------------------------------------ rodapé
-    /// <summary>Tamanho do EmuHub.exe original (sem rodapé), ou -1 se este exe não é um instalador.</summary>
+    // ------------------------------------------------------------------ footer
+    /// <summary>Size of the original EmuHub.exe (without footer), or -1 if this exe is not an installer.</summary>
     public static long PayloadLength()
     {
         try
@@ -36,7 +36,7 @@ public static class Installer
         catch { return -1; }
     }
 
-    /// <summary>Usado pelo build: anexa o rodapé de instalador a uma cópia do exe.</summary>
+    /// <summary>Used by the build: appends the installer footer to a copy of the exe.</summary>
     public static void AppendFooter(string exePath)
     {
         long len = new FileInfo(exePath).Length;
@@ -45,7 +45,7 @@ public static class Installer
         fs.Write(Magic);
     }
 
-    // ------------------------------------------------------------------ pastas
+    // ------------------------------------------------------------------ folders
     public static string DefaultDir()
     {
         try
@@ -63,19 +63,19 @@ public static class Installer
     static string DesktopLink => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), AppName + ".lnk");
 
-    // ------------------------------------------------------------------ instalar
+    // ------------------------------------------------------------------ install
     public sealed record Options(string Dir, bool DesktopShortcut, bool StartMenuShortcut);
 
-    /// <summary>Copia o programa, cria atalhos e registra a desinstalação. Reporta (percentual, texto).</summary>
+    /// <summary>Copies the program, creates shortcuts and registers the uninstaller. Reports (percent, text).</summary>
     public static async Task InstallAsync(Options o, IProgress<(double Percent, string Text)>? progress, CancellationToken ct = default)
     {
         long payload = PayloadLength();
-        if (payload <= 0) throw new InvalidOperationException("Este arquivo não contém o instalador.");
+        if (payload <= 0) throw new InvalidOperationException(Loc.T("inst_no_payload"));
 
         Directory.CreateDirectory(o.Dir);
         var target = Path.Combine(o.Dir, AppName + ".exe");
 
-        progress?.Report((2, "Copiando arquivos…"));
+        progress?.Report((2, Loc.T("inst_copying")));
         var tmp = target + ".new";
         await using (var src = new FileStream(ExePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
         await using (var dst = new FileStream(tmp, FileMode.Create, FileAccess.Write))
@@ -90,7 +90,7 @@ public static class Installer
                 await dst.WriteAsync(buf.AsMemory(0, n), ct);
                 left -= n;
                 done += n;
-                progress?.Report((2 + 83.0 * done / payload, "Copiando arquivos…"));
+                progress?.Report((2 + 83.0 * done / payload, Loc.T("inst_copying")));
             }
         }
 
@@ -98,18 +98,18 @@ public static class Installer
         catch (IOException)
         {
             File.Delete(tmp);
-            throw new IOException("O EmuHub está aberto. Feche-o e tente de novo.");
+            throw new IOException(Loc.T("inst_running"));
         }
 
-        progress?.Report((88, "Criando atalhos…"));
+        progress?.Report((88, Loc.T("inst_shortcuts")));
         if (o.StartMenuShortcut) CreateShortcut(StartMenuLink, target, o.Dir);
         else TryDelete(StartMenuLink);
         if (o.DesktopShortcut) CreateShortcut(DesktopLink, target, o.Dir);
         else TryDelete(DesktopLink);
 
-        progress?.Report((95, "Registrando no Windows…"));
+        progress?.Report((95, Loc.T("inst_registering")));
         Register(o.Dir, target);
-        progress?.Report((100, "Pronto!"));
+        progress?.Report((100, Loc.T("inst_done")));
     }
 
     static void Register(string dir, string exe)
@@ -137,10 +137,10 @@ public static class Installer
             lnk.TargetPath = target;
             lnk.WorkingDirectory = workDir;
             lnk.IconLocation = target + ",0";
-            lnk.Description = "EmuHub - launcher de emuladores";
+            lnk.Description = Loc.T("inst_description");
             lnk.Save();
         }
-        catch { /* atalho é opcional */ }
+        catch { /* shortcut is optional */ }
     }
 
     static void TryDelete(string path)
@@ -154,8 +154,8 @@ public static class Installer
         catch { }
     }
 
-    // ------------------------------------------------------------------ desinstalar
-    /// <summary>Remove atalhos, registro e a pasta do programa. A pasta é apagada por um cmd depois que este processo sair.</summary>
+    // ------------------------------------------------------------------ uninstall
+    /// <summary>Removes shortcuts, registry entries and the program folder. The folder is deleted by a cmd after this process exits.</summary>
     public static void Uninstall(bool wipeUserData)
     {
         TryDelete(StartMenuLink);

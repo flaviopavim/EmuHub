@@ -9,7 +9,7 @@ using EmuHub.Core;
 
 namespace EmuHub.Views;
 
-/// <summary>Layout comum: faixa lateral roxa com o ícone e conteúdo à direita.</summary>
+/// <summary>Shared layout: purple side strip with the icon and content on the right.</summary>
 public abstract class WizardWindow : Window
 {
     protected readonly ContentControl Body = new() { Margin = new Thickness(34, 30) };
@@ -47,7 +47,7 @@ public abstract class WizardWindow : Window
                     },
                     new TextBlock { Text = heading, FontSize = 30, FontWeight = FontWeight.Bold },
                     new TextBlock { Text = tagline, TextWrapping = TextWrapping.Wrap, Opacity = 0.8, FontSize = 14 },
-                    new TextBlock { Text = "versão " + Installer.Version, Opacity = 0.5, FontSize = 12, Margin = new Thickness(0, 14, 0, 0) },
+                    new TextBlock { Text = Loc.T("setup_version", Installer.Version), Opacity = 0.5, FontSize = 12, Margin = new Thickness(0, 14, 0, 0) },
                 },
             },
         };
@@ -79,32 +79,32 @@ public abstract class WizardWindow : Window
     };
 }
 
-// =================================================================== instalador
+// =================================================================== installer
 public sealed class SetupWindow : WizardWindow
 {
     readonly TextBox _dir = new() { Text = Installer.DefaultDir(), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9) };
-    readonly CheckBox _desktop = new() { Content = "Criar atalho na Área de Trabalho", IsChecked = true };
-    readonly CheckBox _startMenu = new() { Content = "Criar atalho no Menu Iniciar", IsChecked = true };
-    readonly CheckBox _run = new() { Content = "Abrir o EmuHub ao terminar", IsChecked = true };
+    readonly CheckBox _desktop = new() { Content = Loc.T("setup_desktop"), IsChecked = true };
+    readonly CheckBox _startMenu = new() { Content = Loc.T("setup_startmenu"), IsChecked = true };
+    readonly CheckBox _run = new() { Content = Loc.T("setup_run"), IsChecked = true };
 
-    public SetupWindow() : base("Instalar EmuHub", "EmuHub", "Seus consoles e jogos num lugar só, com capas e controle.")
+    public SetupWindow() : base(Loc.T("setup_window"), "EmuHub", Loc.T("setup_tagline"))
     {
         ShowOptions();
     }
 
     void ShowOptions()
     {
-        var browse = Secondary("Procurar…");
+        var browse = Secondary(Loc.T("set_browse"));
         browse.Click += async (_, _) =>
         {
-            var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Pasta de instalação" });
+            var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Loc.T("setup_folder_title") });
             if (r.Count > 0 && r[0].TryGetLocalPath() is { } p)
                 _dir.Text = Path.GetFileName(p.TrimEnd('\\')).Equals("EmuHub", StringComparison.OrdinalIgnoreCase) ? p : Path.Combine(p, "EmuHub");
         };
 
-        var install = Primary("Instalar");
+        var install = Primary(Loc.T("setup_install"));
         install.Click += async (_, _) => await RunInstallAsync();
-        var cancel = Secondary("Cancelar");
+        var cancel = Secondary(Loc.T("cancel"));
         cancel.Click += (_, _) => Close();
 
         var dirRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
@@ -123,9 +123,9 @@ public sealed class SetupWindow : WizardWindow
                     Spacing = 12,
                     Children =
                     {
-                        Title1("Bem-vindo ao instalador"),
-                        Muted("Não precisa de administrador. Os emuladores, a biblioteca e as capas ficam em sua pasta de usuário (EmuHub) e continuam ali se você atualizar o programa."),
-                        new TextBlock { Text = "Instalar em", Opacity = 0.65, FontSize = 12, Margin = new Thickness(0, 12, 0, 0) },
+                        Title1(Loc.T("setup_welcome")),
+                        Muted(Loc.T("setup_welcome_text")),
+                        new TextBlock { Text = Loc.T("setup_install_in"), Opacity = 0.65, FontSize = 12, Margin = new Thickness(0, 12, 0, 0) },
                         dirRow,
                         new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0), Children = { _desktop, _startMenu, _run } },
                     },
@@ -143,12 +143,12 @@ public sealed class SetupWindow : WizardWindow
     async Task RunInstallAsync()
     {
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 10, CornerRadius = new CornerRadius(5) };
-        var status = Muted("Preparando…");
+        var status = Muted(Loc.T("setup_preparing"));
         Body.Content = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
             Spacing = 16,
-            Children = { Title1("Instalando…"), bar, status },
+            Children = { Title1(Loc.T("setup_installing")), bar, status },
         };
 
         var dir = _dir.Text?.Trim() ?? Installer.DefaultDir();
@@ -166,20 +166,20 @@ public sealed class SetupWindow : WizardWindow
         }
         catch (Exception ex)
         {
-            var back = Secondary("Voltar");
+            var back = Secondary(Loc.T("back"));
             back.Click += (_, _) => ShowOptions();
             Body.Content = new StackPanel
             {
                 VerticalAlignment = VerticalAlignment.Center,
                 Spacing = 16,
-                Children = { Title1("Não foi possível instalar"), Muted(ex.Message), back },
+                Children = { Title1(Loc.T("setup_failed")), Muted(ex.Message), back },
             };
         }
     }
 
     void ShowDone(string dir)
     {
-        var finish = Primary("Concluir");
+        var finish = Primary(Loc.T("finish"));
         finish.Click += (_, _) =>
         {
             if (_run.IsChecked == true) Installer.Launch(dir);
@@ -192,26 +192,26 @@ public sealed class SetupWindow : WizardWindow
             Children =
             {
                 new TextBlock { Text = "✔", FontSize = 54, Foreground = new SolidColorBrush(Color.Parse("#86EFAC")) },
-                Title1("EmuHub instalado!"),
-                Muted($"Instalado em:\n{dir}\n\nAbra pelo atalho e use 📚 Biblioteca para apontar suas pastas de ROMs."),
+                Title1(Loc.T("setup_done")),
+                Muted(Loc.T("setup_done_text", dir)),
                 finish,
             },
         };
     }
 }
 
-// =================================================================== desinstalador
+// =================================================================== uninstaller
 public sealed class UninstallWindow : WizardWindow
 {
-    public UninstallWindow() : base("Desinstalar EmuHub", "EmuHub", "Remover o programa deste computador.")
+    public UninstallWindow() : base(Loc.T("uninstall_window"), "EmuHub", Loc.T("uninstall_tagline"))
     {
         var wipe = new CheckBox
         {
-            Content = $"Apagar também biblioteca, capas, configurações e emuladores\n({AppConfig.HomeDir})",
+            Content = Loc.T("uninstall_wipe", AppConfig.HomeDir),
             IsChecked = false,
         };
-        var ok = Primary("Desinstalar");
-        var cancel = Secondary("Cancelar");
+        var ok = Primary(Loc.T("uninstall_btn"));
+        var cancel = Secondary(Loc.T("cancel"));
         cancel.Click += (_, _) => Close();
         ok.Click += (_, _) =>
         {
@@ -236,8 +236,8 @@ public sealed class UninstallWindow : WizardWindow
                     Spacing = 14,
                     Children =
                     {
-                        Title1("Desinstalar o EmuHub?"),
-                        Muted("O programa e os atalhos serão removidos. Por padrão, suas ROMs nunca são tocadas e a pasta de dados (biblioteca, capas e emuladores) é mantida."),
+                        Title1(Loc.T("uninstall_title")),
+                        Muted(Loc.T("uninstall_text")),
                         wipe,
                     },
                 },

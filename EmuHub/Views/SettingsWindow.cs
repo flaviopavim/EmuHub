@@ -7,7 +7,7 @@ using EmuHub.Core;
 
 namespace EmuHub.Views;
 
-/// <summary>Configuração de um console: pasta de ROMs, emulador e caminho do executável.</summary>
+/// <summary>Settings for one console: ROM folder, emulator and executable path.</summary>
 public sealed class SettingsWindow : Window
 {
     readonly AppConfig _cfg;
@@ -15,7 +15,7 @@ public sealed class SettingsWindow : Window
     readonly TextBox _exeBox = new();
     readonly ComboBox _emuBox = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
     readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
-    readonly CheckBox _fullscreen = new() { Content = "Iniciar jogos em tela cheia (quando o emulador aceitar)" };
+    readonly CheckBox _fullscreen = new() { Content = Loc.T("set_fullscreen") };
 
     EmulatorDef CurrentEmu => _sys.Emulators[Math.Max(_emuBox.SelectedIndex, 0)];
 
@@ -24,7 +24,7 @@ public sealed class SettingsWindow : Window
         _cfg = cfg;
         _sys = sys;
 
-        Title = $"Configurar · {sys.Name}";
+        Title = Loc.T("set_title", sys.Name);
         Width = 720;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -38,23 +38,40 @@ public sealed class SettingsWindow : Window
         LoadExePath();
 
 
-        var browseExe = new Button { Content = "Procurar…" };
+        var browseExe = new Button { Content = Loc.T("set_browse") };
         browseExe.Click += async (_, _) =>
         {
             var r = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Executável do emulador",
+                Title = Loc.T("set_exe_title"),
                 AllowMultiple = false,
-                FileTypeFilter = [new FilePickerFileType("Executável") { Patterns = ["*.exe"] }],
+                FileTypeFilter = [new FilePickerFileType(Loc.T("set_exe_type")) { Patterns = ["*.exe"] }],
             });
             if (r.Count > 0 && r[0].TryGetLocalPath() is { } p) { _exeBox.Text = p; RefreshStatus(); }
         };
-        var site = new Button { Content = "Baixar emulador (abre o site)" };
+        var auto = new Button { Content = Loc.T("set_auto"), Classes = { "accent" } };
+        auto.Click += async (_, _) =>
+        {
+            var emu = CurrentEmu;
+            if (!EmulatorInstaller.CanInstall(emu))
+            {
+                await MessageBox.Show(this, "EmuHub", Loc.T("err_no_auto", emu.Name));
+                return;
+            }
+            // the click itself is the confirmation, so no extra question
+            if (await InstallDialog.RunAsync(this, _cfg, emu, ask: false))
+            {
+                LoadExePath();
+                RefreshStatus();
+                _status.Text = Loc.T("inst_ok", emu.Name) + "\n" + _status.Text;
+            }
+        };
+        var site = new Button { Content = Loc.T("set_site") };
         site.Click += (_, _) => EmulatorLauncher.OpenUrl(CurrentEmu.Url);
 
-        var save = new Button { Content = "Salvar", MinWidth = 100, Classes = { "accent" } };
+        var save = new Button { Content = Loc.T("save"), MinWidth = 100, Classes = { "accent" } };
         save.Click += (_, _) => { Save(); Close(); };
-        var cancel = new Button { Content = "Cancelar", MinWidth = 100 };
+        var cancel = new Button { Content = Loc.T("cancel"), MinWidth = 100 };
         cancel.Click += (_, _) => Close();
 
         Content = new StackPanel
@@ -64,11 +81,12 @@ public sealed class SettingsWindow : Window
             Children =
             {
                 new TextBlock { Text = sys.Name, FontSize = 22, FontWeight = FontWeight.Bold },
-                Label("Emulador"),
+                Label(Loc.T("set_emulator")),
                 _emuBox,
-                Label("Executável do emulador (deixe vazio para procurar em emulators\\)"),
+                Label(Loc.T("set_exe_label")),
                 Row(_exeBox, browseExe),
                 _status,
+                auto,
                 site,
                 _fullscreen,
                 new StackPanel
@@ -126,7 +144,7 @@ public sealed class SettingsWindow : Window
 
         if (exe == null)
         {
-            _status.Text = "✖ Executável não encontrado.";
+            _status.Text = Loc.T("set_not_found");
             _status.Foreground = new SolidColorBrush(Color.Parse("#FB923C"));
             return;
         }
@@ -138,7 +156,7 @@ public sealed class SettingsWindow : Window
             var core = Path.Combine(Path.GetDirectoryName(exe)!, "cores", emu.Core + "_libretro.dll");
             if (!File.Exists(core))
             {
-                _status.Text += $"\n⚠ Falta o núcleo \"{emu.Core}\": no RetroArch use Carregar Núcleo › Baixar um Núcleo.";
+                _status.Text += Loc.T("set_core_missing", emu.Core);
                 _status.Foreground = new SolidColorBrush(Color.Parse("#FACC15"));
             }
         }

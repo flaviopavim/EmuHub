@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace EmuHub.Core;
 
-/// <summary>Guarda o índice da biblioteca em library.json e dispara as varreduras.</summary>
+/// <summary>Stores the library index in library.json and triggers the scans.</summary>
 public static class LibraryService
 {
     static string IndexFile => Path.Combine(AppConfig.HomeDir, "library.json");
@@ -28,7 +28,7 @@ public static class LibraryService
         catch { }
     }
 
-    /// <summary>Pastas escolhidas pelo usuário + a pasta padrão roms\.</summary>
+    /// <summary>Folders chosen by the user + the default roms\ folder.</summary>
     public static List<string> Roots(AppConfig cfg) =>
         cfg.LibraryFolders.Append(cfg.RomsRootDir).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 

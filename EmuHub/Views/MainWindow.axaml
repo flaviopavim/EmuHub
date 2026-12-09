@@ -14,7 +14,7 @@
       </Setter>
     </Style>
 
-    <!-- Cards de console: sem borda, o destaque vem de brilho e zoom -->
+    <!-- Console cards: no border, the highlight comes from glow and zoom -->
     <Style Selector="Border.card">
       <Setter Property="RenderTransform" Value="scale(1)" />
       <Setter Property="Transitions">
@@ -36,7 +36,7 @@
       <Setter Property="RenderTransform" Value="translateY(40px) scale(0.94)" />
     </Style>
 
-    <!-- Tiles de jogo -->
+    <!-- Game tiles -->
     <Style Selector="Border.tile">
       <Setter Property="RenderTransform" Value="scale(1)" />
       <Setter Property="Transitions">
@@ -116,13 +116,13 @@
 
   <Grid>
 
-    <!-- ============ Fundo: montagem animada de capas ============ -->
+    <!-- ============ Background: animated cover montage ============ -->
     <Border x:Name="MontageHost" Classes="fade" Opacity="0" ClipToBounds="True" IsHitTestVisible="False">
       <Grid x:Name="MontageRoot" RenderTransformOrigin="50%,50%" RenderTransform="rotate(-9deg) scale(1.4)">
         <StackPanel x:Name="MontageCols" Orientation="Horizontal" HorizontalAlignment="Center" />
       </Grid>
     </Border>
-    <!-- aurora colorida que muda de cor devagar -->
+    <!-- colorful aurora that slowly shifts color -->
     <Border x:Name="Aurora" IsHitTestVisible="False" Opacity="0.55" />
     <Border IsHitTestVisible="False">
       <Border.Background>
@@ -136,7 +136,7 @@
 
     <Grid RowDefinitions="Auto,*,Auto">
 
-      <!-- ===================== Topo ===================== -->
+      <!-- ===================== Top bar ===================== -->
       <Border Grid.Row="0" Padding="24,12" Background="#B30F121A">
         <Grid ColumnDefinitions="Auto,*,Auto">
           <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
@@ -147,16 +147,16 @@
             </StackPanel>
           </StackPanel>
 
-          <TextBox x:Name="SearchBox" Grid.Column="1" Watermark="🔎  Buscar…   ( / )"
+          <TextBox x:Name="SearchBox" Grid.Column="1"
                    MaxWidth="460" Margin="28,0" VerticalAlignment="Center" CornerRadius="0" Padding="14,8" />
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button x:Name="SurpriseBtn" Classes="surprise" Content="🎲  Surpreenda-me!" />
-            <CheckBox x:Name="OnlyWithGames" Content="Só com jogos" Margin="8,0,0,0" />
-            <Button x:Name="LibraryBtn" Classes="ghost" Content="📚  Biblioteca" />
-            <Button x:Name="SettingsBtn" Classes="ghost" Content="⚙  Console" />
-            <Button x:Name="FullBtn" Classes="ghost" Content="⛶" ToolTip.Tip="Tela cheia (F11)" />
-            <Button x:Name="ExitBtn" Classes="ghost" Content="✕  Sair" />
+            <Button x:Name="SurpriseBtn" Classes="surprise" />
+            <CheckBox x:Name="OnlyWithGames" Margin="8,0,0,0" />
+            <Button x:Name="LibraryBtn" Classes="ghost" />
+            <Button x:Name="SettingsBtn" Classes="ghost" />
+            <Button x:Name="FullBtn" Classes="ghost" Content="⛶" />
+            <Button x:Name="ExitBtn" Classes="ghost" />
           </StackPanel>
         </Grid>
       </Border>
@@ -170,10 +170,10 @@
         </Border.Background>
       </Border>
 
-      <!-- ===================== Corpo ===================== -->
+      <!-- ===================== Body ===================== -->
       <Grid Grid.Row="1">
 
-        <!-- Página 1: consoles preenchendo a tela -->
+        <!-- Page 1: consoles filling the screen -->
         <Grid x:Name="SystemsPage" Classes="page">
           <ScrollViewer x:Name="SystemsScroll" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="SystemsRepeater" Margin="13,13,13,21">
@@ -184,12 +184,12 @@
                     <Grid>
                       <Image Source="{Binding Icon}" Width="200" Height="200" Opacity="0.18"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-                      <!-- mosaico de capas ocupando o card -->
+                      <!-- cover mosaic filling the card -->
                       <Grid ColumnDefinitions="*,*">
                         <Image Grid.Column="0" Source="{Binding Cover1}" Stretch="UniformToFill" />
                         <Image Grid.Column="1" Source="{Binding Cover2}" Stretch="UniformToFill" />
                       </Grid>
-                      <!-- véu colorido do console -->
+                      <!-- console color veil -->
                       <Border Background="{Binding Scrim}" />
 
                       <Image Source="{Binding Icon}" Width="64" Height="64"
@@ -212,21 +212,20 @@
             </ItemsControl>
           </ScrollViewer>
 
-          <!-- Primeiro uso: sem nenhum jogo -->
+          <!-- First run: no games yet -->
           <StackPanel x:Name="OnboardPanel" HorizontalAlignment="Center" VerticalAlignment="Center"
                       Spacing="16" IsVisible="False" MaxWidth="600">
             <Image Source="avares://EmuHub/Assets/icon.png" Width="110" Height="110" />
-            <TextBlock Text="Sua biblioteca está vazia" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" />
-            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Opacity="0.7" FontSize="15"
-                       Text="Aponte uma pasta com suas ROMs. O EmuHub varre todas as subpastas, descobre o console de cada jogo e busca as capas." />
-            <Button x:Name="OnboardAdd" Classes="play" Content="＋  Adicionar pasta de ROMs" HorizontalAlignment="Center" />
+            <TextBlock x:Name="OnboardTitle" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" />
+            <TextBlock x:Name="OnboardText" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.7" FontSize="15" />
+            <Button x:Name="OnboardAdd" Classes="play" HorizontalAlignment="Center" />
           </StackPanel>
         </Grid>
 
-        <!-- Página 2: jogos -->
+        <!-- Page 2: games -->
         <Grid x:Name="GamesPage" Classes="page" RowDefinitions="Auto,*" IsVisible="False" Opacity="0">
 
-          <!-- Faixa compacta: deixa o máximo de espaço para os jogos -->
+          <!-- Compact banner: leaves as much room as possible for the games -->
           <Grid x:Name="Hero" Height="132" ClipToBounds="True">
             <Border x:Name="HeroColor" />
             <Image x:Name="HeroBackdrop" Classes="fade" Stretch="UniformToFill" Opacity="0"
@@ -251,13 +250,13 @@
                 <TextBlock x:Name="HeroSub" FontSize="11" Opacity="0.55" TextTrimming="CharacterEllipsis" />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                <Button x:Name="BackBtn" Classes="ghost" Content="←  Consoles" VerticalAlignment="Center" />
-                <Button x:Name="PlayBtn" Classes="play" Content="▶  JOGAR" />
+                <Button x:Name="BackBtn" Classes="ghost" VerticalAlignment="Center" />
+                <Button x:Name="PlayBtn" Classes="play" />
               </StackPanel>
             </Grid>
           </Grid>
 
-          <!-- Grade de capas: ocupa toda a largura -->
+          <!-- Cover grid: uses the full width -->
           <ScrollViewer x:Name="GamesScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
             <ItemsRepeater x:Name="GamesRepeater" Margin="20,18,20,36">
               <ItemsRepeater.Layout>
@@ -268,7 +267,7 @@
                 <DataTemplate>
                   <Border Classes="tile" Classes.sel="{Binding IsSelected}" Background="#151926" ClipToBounds="True">
                     <Grid>
-                      <!-- sem capa: cartão genérico colorido -->
+                      <!-- no cover: generic colored card -->
                       <Border Background="{Binding Tint}" IsVisible="{Binding !HasCover}">
                         <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="ExtraBold" TextWrapping="Wrap"
                                    TextAlignment="Center" MaxLines="5" TextTrimming="CharacterEllipsis"
@@ -289,7 +288,7 @@
         </Grid>
       </Grid>
 
-      <!-- ===================== Rodapé ===================== -->
+      <!-- ===================== Footer ===================== -->
       <Border Grid.Row="2" Padding="24,9" Background="#B30F121A">
         <Grid ColumnDefinitions="*,Auto">
           <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.85" TextTrimming="CharacterEllipsis" />

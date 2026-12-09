@@ -15,17 +15,17 @@ public sealed class ScanResult
 public readonly record struct ScanProgress(string Current, int Files, int Found);
 
 /// <summary>
-/// Varre pastas e subpastas atrás de ROMs e descobre o console de cada uma:
-/// 1) pelo conteúdo (cabeçalho do disco, do .rvz, dentro do .zip, do .cue);
-/// 2) pela extensão (quando só um console usa aquela extensão);
-/// 3) pelo nome da pasta (ex.: "PS2", "Super Nintendo", "roms\gba").
+/// Scans folders and subfolders for ROMs and detects the console of each one:
+/// 1) by content (disc header, .rvz header, inside the .zip, the .cue);
+/// 2) by extension (when only one console uses that extension);
+/// 3) by folder name (e.g. "PS2", "Super Nintendo", "roms\gba").
 /// </summary>
 public static partial class LibraryScanner
 {
-    // extensão -> consoles que a usam
+    // extension -> consoles that use it
     static readonly Dictionary<string, List<string>> ExtMap = BuildExtMap();
 
-    // apelidos de pasta, do mais longo para o mais curto
+    // folder aliases, longest first
     static readonly (string Alias, string System)[] AliasList = Catalog.Systems
         .SelectMany(s => SystemInfo.Aliases.GetValueOrDefault(s.Id, [s.Id]).Select(a => (a, s.Id)))
         .OrderByDescending(x => x.a.Length)
@@ -71,7 +71,7 @@ public static partial class LibraryScanner
         return null;
     }
 
-    // ------------------------------------------------------------------ varredura
+    // ------------------------------------------------------------------ scan
     public static ScanResult Scan(IEnumerable<string> roots, IReadOnlyCollection<Game> previous,
         IProgress<ScanProgress>? progress, CancellationToken ct)
     {
@@ -109,7 +109,7 @@ public static partial class LibraryScanner
                 }
                 catch { continue; }
 
-                // jogos que são pasta (PS3 / PS4): não entra dentro
+                // games that are folders (PS3 / PS4): do not descend into them
                 if (TryFolderGame(dir, out var folderGame))
                 {
                     Add(folderGame!);
@@ -118,7 +118,7 @@ public static partial class LibraryScanner
 
                 var hint = HintFromSegments(segs);
 
-                // arquivos de faixa referenciados por .cue/.gdi não são jogos por si só
+                // track files referenced by .cue/.gdi are not games by themselves
                 var consumed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var f in files)
                 {
@@ -232,7 +232,7 @@ public static partial class LibraryScanner
         return list;
     }
 
-    // ------------------------------------------------------------------ classificação
+    // ------------------------------------------------------------------ classification
     static string? Classify(string path, string ext, long size, string? hint)
     {
         var cands = ExtMap[ext];
@@ -249,10 +249,10 @@ public static partial class LibraryScanner
                 _ => null,
             };
         }
-        catch { /* arquivo bloqueado ou corrompido: cai para hint/extensão */ }
+        catch { /* file locked or corrupt: fall back to hint/extension */ }
 
-        // CD de PS1 cabe em ~800 MB; acima disso (ou numa pasta "PS2") é DVD de PS2,
-        // cujo SYSTEM.CNF pode ficar além do trecho lido e cair na regra genérica "PLAYSTATION".
+        // A PS1 CD fits in ~800 MB; above that (or in a "PS2" folder) it is a PS2 DVD,
+        // whose SYSTEM.CNF may lie beyond the bytes read and fall into the generic "PLAYSTATION" rule.
         if (sniffed == "ps1" && ext is "iso" or "img" or "bin" && (hint == "ps2" || size > 800L * 1024 * 1024))
             sniffed = "ps2";
 

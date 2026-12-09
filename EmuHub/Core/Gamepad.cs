@@ -6,8 +6,8 @@ namespace EmuHub.Core;
 public enum NavAction { Up, Down, Left, Right, Accept, Back, Menu, PageUp, PageDown }
 
 /// <summary>
-/// Lê controles XInput (Xbox Series, Xbox One, 360 e qualquer controle em modo XInput,
-/// incl. PS4/PS5/Switch Pro via Steam Input ou DS4Windows) e converte em ações de navegação.
+/// Reads XInput controllers (Xbox Series, Xbox One, 360 and any controller in XInput mode,
+/// incl. PS4/PS5/Switch Pro through Steam Input or DS4Windows) and turns them into navigation actions.
 /// </summary>
 public sealed class Gamepad : IDisposable
 {
@@ -82,7 +82,7 @@ public sealed class Gamepad : IDisposable
             return;
         }
 
-        // Após voltar do jogo, botões já pressionados não disparam nada até soltar.
+        // After returning from a game, buttons that are already held do nothing until released.
         if (_resync)
         {
             _held.Clear();

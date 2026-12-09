@@ -25,7 +25,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
 
 public static class Img
 {
-    /// <summary>Decodifica já reduzida, para não gastar memória com imagens grandes.</summary>
+    /// <summary>Decodes already downscaled, so large images do not waste memory.</summary>
     public static Task<Bitmap?> LoadAsync(string path, int width) => Task.Run<Bitmap?>(() =>
     {
         try
@@ -67,7 +67,7 @@ public sealed class SystemVM : ObservableObject
         _entering = entering;
         Background = Img.Gradient(def.Color, 0.55);
         var c = Color.Parse(def.Color);
-        // véu: cor do console vindo de baixo, deixa o texto legível e o card bem colorido
+        // veil: console color rising from the bottom, keeps the text readable and the card colorful
         Scrim = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
@@ -90,8 +90,8 @@ public sealed class SystemVM : ObservableObject
 
     public string Name => Def.Name;
     public string Maker => Def.Maker.ToUpperInvariant();
-    public string CountText => Count switch { 0 => "sem jogos", 1 => "1 jogo", _ => $"{Count} jogos" };
-    public string ReadyText => Ready ? "● Pronto" : "○ Falta emulador";
+    public string CountText => Loc.Games(Count);
+    public string ReadyText => Loc.T(Ready ? "ready" : "emu_missing");
     public IBrush ReadyBrush => new SolidColorBrush(Color.Parse(Ready ? "#86EFAC" : "#FDBA74"));
 
     public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
@@ -108,7 +108,7 @@ public sealed class SystemVM : ObservableObject
         Icon = await Img.LoadAsync(path, 256);
     }
 
-    /// <summary>Monta a "pilha" de 3 capas do console (usa as que já estão no cache ou baixa algumas).</summary>
+    /// <summary>Builds the cover mosaic of the console (uses covers already cached or downloads a few).</summary>
     public async Task LoadCollageAsync(IReadOnlyList<Game> games, bool download)
     {
         if (games.Count == 0 || SystemInfo.ArtName(Def.Id) == null) return;
@@ -137,10 +137,10 @@ public sealed class SystemVM : ObservableObject
         }
     }
 }
-// =================================================================== jogo
+// =================================================================== game
 public sealed class GameVM : ObservableObject
 {
-    // limita quantas capas ficam na memória
+    // limits how many covers stay in memory
     const int MaxLoaded = 260;
     static readonly LinkedList<GameVM> Loaded = new();
 
@@ -165,7 +165,7 @@ public sealed class GameVM : ObservableObject
 
     public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
 
-    /// <summary>Lida pela interface quando o tile aparece; dispara o carregamento na primeira vez.</summary>
+    /// <summary>Read by the UI when the tile appears; triggers loading the first time.</summary>
     public Bitmap? Cover
     {
         get

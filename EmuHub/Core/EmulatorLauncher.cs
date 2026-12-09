@@ -9,7 +9,7 @@ public static class EmulatorLauncher
 
     public static void ClearCache() => Cache.Clear();
 
-    /// <summary>Caminho do .exe do emulador: o configurado pelo usuário ou o achado em emulators\.</summary>
+    /// <summary>Path of the emulator .exe: the one set by the user or the one found in emulators\.</summary>
     public static string? FindExe(AppConfig cfg, EmulatorDef emu)
     {
         if (cfg.EmulatorPaths.TryGetValue(emu.PathKey, out var configured) && File.Exists(configured))
@@ -41,17 +41,17 @@ public static class EmulatorLauncher
     {
         var exe = FindExe(cfg, emu);
         if (exe == null)
-            return (null, $"Emulador \"{emu.Name}\" não encontrado.\n\nBaixe em:\n{emu.Url}\n\nDescompacte dentro de:\n{cfg.EmulatorsRootDir}\n(ou aponte o .exe em Configurar).");
+            return (null, Loc.T("err_emu_missing", emu.Name, emu.Url, cfg.EmulatorsRootDir));
 
         if (!File.Exists(game.Path))
-            return (null, "O arquivo do jogo não existe mais:\n" + game.Path);
+            return (null, Loc.T("err_game_gone", game.Path));
 
         var coreArg = "";
         if (emu.Core != null)
         {
             var core = Path.Combine(Path.GetDirectoryName(exe)!, "cores", emu.Core + "_libretro.dll");
             if (!File.Exists(core))
-                return (null, $"Núcleo \"{emu.Core}\" não encontrado no RetroArch.\n\nAbra o RetroArch › Menu Principal › Carregar Núcleo › Baixar um Núcleo, e instale \"{emu.Core}\".\n\nEsperado em:\n{core}");
+                return (null, Loc.T("err_core_missing", emu.Core, core));
             coreArg = core;
         }
 
@@ -69,7 +69,7 @@ public static class EmulatorLauncher
                 UseShellExecute = false,
             };
             var p = Process.Start(psi);
-            return p == null ? (null, "Não foi possível iniciar o emulador.") : (p, null);
+            return p == null ? (null, Loc.T("err_start_fail")) : (p, null);
         }
         catch (Exception ex)
         {

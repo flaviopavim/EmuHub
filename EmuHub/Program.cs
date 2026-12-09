@@ -12,13 +12,26 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        Loc.Init(AppConfig.Load().Language);
+        // Headless install, handy for scripts:  EmuHub.exe --install-emulator <id>   (e.g. stella, mgba, duckstation)
+        if (ArgValue(args, "--install-emulator") is { } emuId)
+        {
+            var cfg = AppConfig.Load();
+            var emu = Catalog.Systems.SelectMany(s => s.Emulators).FirstOrDefault(e => e.Id == emuId);
+            if (emu == null || !EmulatorInstaller.CanInstall(emu)) { Console.Error.WriteLine("Unknown or not installable: " + emuId); return 2; }
+            var error = EmulatorInstaller.InstallAsync(cfg, emu, new Progress<(double, string)>(p => Console.WriteLine(p.Item2)), CancellationToken.None)
+                .GetAwaiter().GetResult();
+            Console.WriteLine(error ?? "OK");
+            return error == null ? 0 : 1;
+        }
+
         bool silent = args.Contains("--silent");
 
         if (args.Contains("--uninstall"))
             Mode = RunMode.Uninstall;
         else if (Installer.PayloadLength() > 0)
         {
-            // Instalação sem janela:  EmuHub-Setup.exe --silent [--dir "pasta"] [--no-desktop] [--no-startmenu]
+            // Windowless install:  EmuHub-Setup.exe --silent [--dir "folder"] [--no-desktop] [--no-startmenu]
             if (silent)
             {
                 var dir = ArgValue(args, "--dir") ?? Installer.DefaultDir();

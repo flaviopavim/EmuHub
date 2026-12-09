@@ -1,8 +1,8 @@
 namespace EmuHub.Core;
 
 /// <summary>
-/// Um emulador. Args aceita os marcadores {rom}, {core} e {fs} (flag de tela cheia).
-/// Emuladores com <see cref="Core"/> rodam dentro do RetroArch (libretro).
+/// An emulator. Args accepts the placeholders {rom}, {core} and {fs} (full screen flag).
+/// Emulators with a <see cref="Core"/> run inside RetroArch (libretro).
 /// </summary>
 public sealed record EmulatorDef
 {
@@ -14,7 +14,7 @@ public sealed record EmulatorDef
     public string Fullscreen { get; init; } = "";
     public string? Core { get; init; }
 
-    /// <summary>Todos os núcleos do RetroArch compartilham o mesmo executável.</summary>
+    /// <summary>All RetroArch cores share the same executable.</summary>
     public string PathKey => Core is null ? Id : "retroarch";
 }
 
@@ -27,7 +27,7 @@ public sealed record SystemDef
     public required string[] Extensions { get; init; }
     public required EmulatorDef[] Emulators { get; init; }
 
-    /// <summary>Jogos que são pastas (ex.: PS3, PS4). Lista de arquivos de entrada, relativos à pasta do jogo.</summary>
+    /// <summary>Games that are folders (e.g. PS3, PS4). Entry files, relative to the game folder.</summary>
     public string[]? FolderEntries { get; init; }
 }
 
@@ -49,7 +49,7 @@ public static class Catalog
     static EmulatorDef Emu(string id, string name, string[] exes, string args, string url, string fs = "") =>
         new() { Id = id, Name = name, ExeNames = exes, Args = args, Url = url, Fullscreen = fs };
 
-    // ---- emuladores standalone (todos open source) ----
+    // ---- standalone emulators (all open source) ----
     static readonly EmulatorDef Stella = Emu("stella", "Stella", ["Stella.exe", "Stella-*-x64.exe", "Stella*.exe"], "\"{rom}\"", "https://stella-emu.github.io/downloads.html");
     static readonly EmulatorDef Mesen = Emu("mesen", "Mesen", ["Mesen.exe"], "\"{rom}\"", "https://www.mesen.ca/", "--fullscreen");
     static readonly EmulatorDef Snes9x = Emu("snes9x", "Snes9x", ["snes9x-x64.exe", "snes9x.exe"], "\"{rom}\"", "https://www.snes9x.com/downloads.php", "-fullscreen");
@@ -63,7 +63,7 @@ public static class Catalog
     static readonly EmulatorDef Azahar = Emu("azahar", "Azahar (3DS)", ["azahar.exe", "azahar-qt.exe", "citra-qt.exe"], "\"{rom}\"", "https://azahar-emu.org/");
     static readonly EmulatorDef DuckStation = Emu("duckstation", "DuckStation", ["duckstation-qt-x64-ReleaseLTCG.exe", "duckstation-qt.exe"], "-batch {fs} -- \"{rom}\"", "https://www.duckstation.org/", "-fullscreen");
     static readonly EmulatorDef Pcsx2 = Emu("pcsx2", "PCSX2", ["pcsx2-qt.exe"], "-batch {fs} -- \"{rom}\"", "https://pcsx2.net/downloads/", "-fullscreen");
-    static readonly EmulatorDef Pcsx2Classic = Emu("pcsx2-1.6", "PCSX2 1.6 (clássico)", ["pcsx2.exe", "pcsx2-r*.exe"], "--nogui {fs} \"{rom}\"", "https://pcsx2.net/downloads/", "--fullscreen");
+    static readonly EmulatorDef Pcsx2Classic = Emu("pcsx2-1.6", "PCSX2 1.6 (classic)", ["pcsx2.exe", "pcsx2-r*.exe"], "--nogui {fs} \"{rom}\"", "https://pcsx2.net/downloads/", "--fullscreen");
     static readonly EmulatorDef Fceux = Emu("fceux", "FCEUX", ["fceux64.exe", "fceux.exe"], "{fs} \"{rom}\"", "https://fceux.com/web/download.html", "--fullscreen 1");
     static readonly EmulatorDef Project64 = Emu("project64", "Project64", ["Project64.exe"], "\"{rom}\"", "https://www.pj64-emu.com/downloads/");
     static readonly EmulatorDef Rpcs3 = Emu("rpcs3", "RPCS3", ["rpcs3.exe"], "--no-gui \"{rom}\"", "https://rpcs3.net/download");
@@ -123,7 +123,7 @@ public static class Catalog
         S("xbox", "Microsoft", "Xbox", "#15803D", ["iso"], [Xemu]),
         S("xbox360", "Microsoft", "Xbox 360", "#166534", ["iso", "xex", "zar"], [Xenia]),
 
-        // ---------------- Outros ----------------
+        // ---------------- Others ----------------
         S("pce", "NEC", "PC Engine / TurboGrafx-16", "#D97706", ["pce", "sgx", "cue", "chd", "zip"], [Ra("mednafen_pce_fast", "Beetle PCE Fast"), Ra("mednafen_pce", "Beetle PCE")]),
         S("neogeo", "SNK", "Neo Geo", "#CA8A04", ["zip", "7z", "neo"], [Ra("fbneo", "FinalBurn Neo")]),
         S("ngp", "SNK", "Neo Geo Pocket", "#A16207", ["ngp", "ngc", "zip"], [Ra("mednafen_ngp", "Beetle NeoPop")]),

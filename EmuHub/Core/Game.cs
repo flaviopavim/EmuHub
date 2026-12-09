@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace EmuHub.Core;
 
-/// <summary>Um jogo indexado. ArtName é o nome do arquivo sem extensão (usado para achar a capa).</summary>
+/// <summary>An indexed game. ArtName is the file name without extension (used to find the cover).</summary>
 public sealed record Game(string Name, string Path, string SystemId, string ArtName = "", long Size = 0, long Mtime = 0)
 {
     public string Initials

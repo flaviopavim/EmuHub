@@ -1,7 +1,7 @@
 <#
-  Gera dist\EmuHub-Setup.exe (instalador) e dist\EmuHub.exe (versão portátil).
-  Uso:  powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
-  O app é publicado autossuficiente (não precisa instalar o .NET) em um único .exe.
+  Builds distmuHub-Setup.exe (installer) and distmuHub.exe (portable version).
+  Usage:  powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+  The app is published self-contained (no .NET install needed) as a single .exe.
 #>
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish falhou" }
 $exe = Join-Path $pub "EmuHub.exe"
 Copy-Item $exe (Join-Path $dist "EmuHub.exe")
 
-# Instalador = o próprio exe + rodapé de 24 bytes (tamanho original em int64 + assinatura de 16 bytes)
+# Installer = the exe itself + a 24-byte footer (original size as int64 + 16-byte signature)
 $setup = Join-Path $dist "EmuHub-Setup.exe"
 Copy-Item $exe $setup
 $len = (Get-Item $exe).Length

@@ -8,7 +8,7 @@ using EmuHub.Core;
 
 namespace EmuHub.Views;
 
-/// <summary>Escolha das pastas de ROMs e varredura da biblioteca.</summary>
+/// <summary>ROM folder selection and library scan.</summary>
 public sealed class LibraryWindow : Window
 {
     readonly AppConfig _cfg;
@@ -17,17 +17,17 @@ public sealed class LibraryWindow : Window
     readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.9 };
     readonly ProgressBar _bar = new() { IsIndeterminate = true, IsVisible = false, Height = 6 };
     readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, MinHeight = 160, MaxHeight = 220, FontSize = 12 };
-    readonly Button _scan = new() { Content = "🔍  Varrer agora", Classes = { "accent" } };
-    readonly Button _close = new() { Content = "Fechar", MinWidth = 100 };
+    readonly Button _scan = new() { Content = Loc.T("lib_scan"), Classes = { "accent" } };
+    readonly Button _close = new() { Content = Loc.T("close"), MinWidth = 100 };
     CancellationTokenSource? _cts;
 
-    /// <summary>Verdadeiro se uma varredura terminou enquanto a janela esteve aberta.</summary>
+    /// <summary>True if a scan finished while the window was open.</summary>
     public bool Scanned { get; private set; }
 
     public LibraryWindow(AppConfig cfg)
     {
         _cfg = cfg;
-        Title = "Biblioteca de ROMs";
+        Title = Loc.T("lib_title");
         Width = 780;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -37,12 +37,12 @@ public sealed class LibraryWindow : Window
         foreach (var f in cfg.LibraryFolders) _folders.Add(f);
         _list.ItemsSource = _folders;
 
-        var add = new Button { Content = "＋  Adicionar pasta…" };
+        var add = new Button { Content = Loc.T("lib_add") };
         add.Click += async (_, _) =>
         {
             var r = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "Escolha uma pasta com ROMs (as subpastas também serão varridas)",
+                Title = Loc.T("lib_pick"),
                 AllowMultiple = true,
             });
             foreach (var f in r)
@@ -52,25 +52,44 @@ public sealed class LibraryWindow : Window
             if (r.Count > 0) await RunScanAsync();
         };
 
-        var remove = new Button { Content = "Remover selecionada" };
+        var remove = new Button { Content = Loc.T("lib_remove") };
         remove.Click += (_, _) =>
         {
             if (_list.SelectedItem is string s) _folders.Remove(s);
             Persist();
         };
 
-        var openDefault = new Button { Content = "Abrir pasta padrão" };
+        var openDefault = new Button { Content = Loc.T("lib_open_default") };
         openDefault.Click += (_, _) => EmulatorLauncher.OpenFolder(_cfg.RomsRootDir);
 
         var art = new CheckBox
         {
-            Content = "Baixar capas e imagens dos jogos da internet (libretro-thumbnails, só o nome do arquivo é enviado)",
+            Content = Loc.T("lib_art"),
             IsChecked = cfg.DownloadArt,
         };
         art.IsCheckedChanged += (_, _) => { _cfg.DownloadArt = art.IsChecked == true; _cfg.Save(); };
 
-        var auto = new CheckBox { Content = "Atualizar a biblioteca ao abrir o programa", IsChecked = cfg.AutoScan };
+        var auto = new CheckBox { Content = Loc.T("lib_auto"), IsChecked = cfg.AutoScan };
         auto.IsCheckedChanged += (_, _) => { _cfg.AutoScan = auto.IsChecked == true; _cfg.Save(); };
+
+        // language picker: "" = follow the system language
+        var langBox = new ComboBox { MinWidth = 200 };
+        langBox.Items.Add(Loc.T("lib_language_auto"));
+        foreach (var (_, name) in Loc.Languages) langBox.Items.Add(name);
+        var curIdx = Array.FindIndex(Loc.Languages, l => l.Code == _cfg.Language);
+        langBox.SelectedIndex = curIdx < 0 ? 0 : curIdx + 1;
+        var langNote = new TextBlock { Opacity = 0.6, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        langBox.SelectionChanged += (_, _) =>
+        {
+            _cfg.Language = langBox.SelectedIndex <= 0 ? "" : Loc.Languages[langBox.SelectedIndex - 1].Code;
+            _cfg.Save();
+            langNote.Text = Loc.T("lib_language_note");
+        };
+        var langRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal, Spacing = 12,
+            Children = { new TextBlock { Text = Loc.T("lib_language"), VerticalAlignment = VerticalAlignment.Center }, langBox, langNote },
+        };
 
         _scan.Click += async (_, _) => await RunScanAsync();
         _close.Click += (_, _) => Close();
@@ -82,17 +101,18 @@ public sealed class LibraryWindow : Window
             Spacing = 10,
             Children =
             {
-                new TextBlock { Text = "📚  Biblioteca", FontSize = 22, FontWeight = FontWeight.Bold },
+                new TextBlock { Text = Loc.T("lib_heading"), FontSize = 22, FontWeight = FontWeight.Bold },
                 new TextBlock
                 {
-                    Text = "Aponte pastas com suas ROMs. O programa varre todas as subpastas e descobre o console de cada arquivo pelo conteúdo, pela extensão ou pelo nome da pasta.",
+                    Text = Loc.T("lib_help"),
                     TextWrapping = TextWrapping.Wrap, Opacity = 0.7,
                 },
                 _list,
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { add, remove, openDefault } },
-                new TextBlock { Text = $"Pasta padrão (sempre varrida):  {_cfg.RomsRootDir}", Opacity = 0.5, FontSize = 12 },
+                new TextBlock { Text = Loc.T("lib_default", _cfg.RomsRootDir), Opacity = 0.5, FontSize = 12 },
                 art,
                 auto,
+                langRow,
                 _bar,
                 _status,
                 _log,
@@ -104,7 +124,7 @@ public sealed class LibraryWindow : Window
             },
         };
 
-        _status.Text = $"{LibraryService.Load().Count} jogos no índice.";
+        _status.Text = Loc.T("lib_indexed", LibraryService.Load().Count);
     }
 
     void Persist()
@@ -129,25 +149,25 @@ public sealed class LibraryWindow : Window
         {
             var r = await LibraryService.ScanAsync(_cfg, progress, ct);
             Scanned = true;
-            _status.Text = $"✔ {r.Games.Count} jogos indexados ({r.FilesSeen} arquivos verificados, {r.Reused} já conhecidos).";
+            _status.Text = Loc.T("lib_done", r.Games.Count, r.FilesSeen, r.Reused);
 
             var lines = r.Games.GroupBy(g => g.SystemId)
                 .Select(g => (Sys: Catalog.ById(g.Key)?.Name ?? g.Key, N: g.Count()))
                 .OrderBy(x => x.Sys)
                 .Select(x => $"{x.Sys}: {x.N}")
                 .ToList();
-            if (lines.Count == 0) lines.Add("Nenhum jogo encontrado nas pastas.");
+            if (lines.Count == 0) lines.Add(Loc.T("lib_none"));
             if (r.Unidentified.Count > 0)
             {
                 lines.Add("");
-                lines.Add($"{r.Unidentified.Count} arquivo(s) sem console identificado (dica: ponha em uma pasta com o nome do console, ex.: \"PS2\" ou \"Saturn\"):");
+                lines.Add(Loc.T("lib_unid", r.Unidentified.Count));
                 lines.AddRange(r.Unidentified.Take(25).Select(p => "  · " + p));
-                if (r.Unidentified.Count > 25) lines.Add($"  … e mais {r.Unidentified.Count - 25}");
+                if (r.Unidentified.Count > 25) lines.Add(Loc.T("lib_more", r.Unidentified.Count - 25));
             }
             _log.Text = string.Join("\n", lines);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { _status.Text = "Erro na varredura: " + ex.Message; }
+        catch (Exception ex) { _status.Text = Loc.T("lib_err", ex.Message); }
         finally
         {
             _bar.IsVisible = false;
