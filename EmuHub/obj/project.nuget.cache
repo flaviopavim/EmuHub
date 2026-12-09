@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "dgSpecHash": "NA7Fgiu8vGA=",
+  "success": true,
+  "projectFilePath": "D:\\Repositories\\my-emulator\\EmuHub\\EmuHub.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia\\11.3.9\\avalonia.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.angle.windows.natives\\2.1.25547.20250602\\avalonia.angle.windows.natives.2.1.25547.20250602.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.buildservices\\11.3.2\\avalonia.buildservices.11.3.2.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.controls.itemsrepeater\\11.1.5\\avalonia.controls.itemsrepeater.11.1.5.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.desktop\\11.3.9\\avalonia.desktop.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.freedesktop\\11.3.9\\avalonia.freedesktop.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.native\\11.3.9\\avalonia.native.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.remote.protocol\\11.3.9\\avalonia.remote.protocol.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.skia\\11.3.9\\avalonia.skia.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.themes.fluent\\11.3.9\\avalonia.themes.fluent.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.win32\\11.3.9\\avalonia.win32.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\avalonia.x11\\11.3.9\\avalonia.x11.11.3.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\harfbuzzsharp\\8.3.1.1\\harfbuzzsharp.8.3.1.1.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\harfbuzzsharp.nativeassets.linux\\8.3.1.1\\harfbuzzsharp.nativeassets.linux.8.3.1.1.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\harfbuzzsharp.nativeassets.macos\\8.3.1.1\\harfbuzzsharp.nativeassets.macos.8.3.1.1.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\harfbuzzsharp.nativeassets.webassembly\\8.3.1.1\\harfbuzzsharp.nativeassets.webassembly.8.3.1.1.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\harfbuzzsharp.nativeassets.win32\\8.3.1.1\\harfbuzzsharp.nativeassets.win32.8.3.1.1.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\microcom.runtime\\0.11.0\\microcom.runtime.0.11.0.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\microsoft.net.illink.tasks\\10.0.12\\microsoft.net.illink.tasks.10.0.12.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\skiasharp\\2.88.9\\skiasharp.2.88.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\skiasharp.nativeassets.linux\\2.88.9\\skiasharp.nativeassets.linux.2.88.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\skiasharp.nativeassets.macos\\2.88.9\\skiasharp.nativeassets.macos.2.88.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\skiasharp.nativeassets.webassembly\\2.88.9\\skiasharp.nativeassets.webassembly.2.88.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\skiasharp.nativeassets.win32\\2.88.9\\skiasharp.nativeassets.win32.2.88.9.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\tmds.dbus.protocol\\0.21.2\\tmds.dbus.protocol.0.21.2.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\microsoft.netcore.app.runtime.win-x64\\10.0.12\\microsoft.netcore.app.runtime.win-x64.10.0.12.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\microsoft.windowsdesktop.app.runtime.win-x64\\10.0.12\\microsoft.windowsdesktop.app.runtime.win-x64.10.0.12.nupkg.sha512",
+    "C:\\Users\\kicko\\.nuget\\packages\\microsoft.aspnetcore.app.runtime.win-x64\\10.0.12\\microsoft.aspnetcore.app.runtime.win-x64.10.0.12.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "O pacote 'Tmds.DBus.Protocol' 0.21.2 tem uma alta vulnerabilidade de gravidade conhecida, https://github.com/advisories/GHSA-xrw6-gwf8-vvr9",
+      "projectPath": "D:\\Repositories\\my-emulator\\EmuHub\\EmuHub.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\Repositories\\my-emulator\\EmuHub\\EmuHub.csproj",
+      "libraryId": "Tmds.DBus.Protocol",
+      "targetGraphs": [
+        "net10.0",
+        "net10.0/win-x64"
+      ]
+    }
+  ]
+}
