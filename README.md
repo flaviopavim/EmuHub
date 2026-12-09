@@ -1,32 +1,37 @@
 # EmuHub
 
-Launcher de emuladores em C# (.NET 10 + Avalonia). Você aponta pastas com ROMs, ele varre tudo,
-descobre o console de cada jogo, mostra capas e abre o emulador certo.
+Um launcher de emuladores para Windows, feito em **C# (.NET 10) + Avalonia**. Você aponta as pastas com suas ROMs,
+o EmuHub varre tudo, descobre o console de cada jogo, mostra capas e abre o emulador certo com um clique.
+Funciona com teclado, mouse e controle (Xbox Series, Xbox One, 360 e outros XInput).
 
-## Rodar
-```powershell
-cd EmuHub
-dotnet run
-```
+> O EmuHub **não inclui** emuladores, ROMs, BIOS, firmware nem chaves. Você usa os seus próprios arquivos,
+> de jogos e consoles que você possui.
 
-## Biblioteca
-Botão **📚 Biblioteca** → **Adicionar pasta…** (pode escolher várias). Todas as subpastas são varridas.
-O console de cada arquivo é descoberto, nesta ordem:
-1. pelo **conteúdo**: cabeçalho de ISO/BIN/CUE (PS1, PS2, PSP, Saturn, Sega CD, Xbox, GameCube, Wii),
-   cabeçalho de `.rvz`/`.wia`, ROM de Mega Drive/32X, e arquivos dentro de `.zip`;
-2. pela **extensão** (`.sfc`, `.gba`, `.nes`… só um console usa);
-3. pelo **nome da pasta** (`PS2`, `Super Nintendo`, `roms\gba`, `Sega Saturn`…).
+## Recursos
+- **Biblioteca automática:** varre pastas e subpastas e classifica cada arquivo por console (conteúdo, extensão e nome da pasta).
+- **Visual feito para a sala:** tela cheia, consoles do mesmo tamanho preenchendo a tela (responsivo), capas dos jogos, fundo animado.
+- **Capas automáticas** a partir dos repositórios abertos `libretro-thumbnails` (só o nome do arquivo é enviado).
+- **Navegação por controle, teclado ou mouse**, e botão "Surpreenda-me" que abre um jogo aleatório.
+- **Detecta emuladores sozinho**, na pasta do EmuHub ou nas suas pastas de ROMs, e usa o primeiro disponível para cada console.
+- **Instalador** próprio (sem administrador) e versão portátil de um único `.exe`.
 
-Arquivos `.bin`/faixas citados por um `.cue` ou `.gdi` não aparecem em duplicado. Pastas de PS3 e PS4
-são reconhecidas como jogo. O índice fica em `%USERPROFILE%\EmuHub\library.json` e a varredura seguinte
-só reanalisa arquivos novos ou alterados. Arquivos sem console identificado aparecem num relatório na
-janela da Biblioteca (dica: coloque-os numa pasta com o nome do console).
+## Consoles suportados
+Atari 2600 · NES · SNES · Nintendo 64 · Game Boy / Color / Advance · Nintendo DS · 3DS · GameCube · Wii · Wii U ·
+PlayStation 1–4 · PSP · Mega Drive / Genesis · Master System · Saturn · Dreamcast · Xbox · Xbox 360 · PC Engine ·
+Neo Geo Pocket · WonderSwan · Atari 7800 / Lynx / Jaguar · MSX · Arcade e outros (veja `EmuHub/Core/Catalog.cs`).
 
-## Capas
-Capas, capturas de tela e ícones dos consoles são baixados dos repositórios abertos
-`libretro-thumbnails` e `retroarch-assets` (GitHub) e guardados em `%USERPROFILE%\EmuHub\art`.
-Só o **nome do arquivo** do jogo é enviado na requisição. Para o nome casar, o arquivo deve seguir o
-padrão No-Intro, ex.: `Super Mario World (USA).sfc`. Desligue em Biblioteca → "Baixar capas…".
+Emuladores usados (todos open source, baixados por você): Stella, Mesen, Snes9x, bsnes, Rosalie's Mupen GUI, mGBA,
+SameBoy, melonDS, Azahar, Dolphin, Cemu, DuckStation, PCSX2, RPCS3, shadPS4, PPSSPP, Flycast, xemu, Xenia e
+RetroArch (com núcleos libretro) para os demais.
+
+## Como usar
+1. Baixe `EmuHub-Setup.exe` (ou compile, veja abaixo) e instale, ou rode `EmuHub.exe` direto.
+2. Clique em **📚 Biblioteca → Adicionar pasta…** e escolha a pasta das ROMs.
+3. Coloque os emuladores em `%USERPROFILE%\EmuHub\emulators\` (ou deixe-os dentro das pastas de ROMs: o EmuHub acha). O script
+   `scripts\download-emulators.ps1` baixa a maioria das releases oficiais do GitHub e confere o SHA-256 quando existe.
+4. Escolha o console, depois o jogo, e aperte **JOGAR**.
+
+BIOS, firmware e chaves (PS1/PS2, Dreamcast, Xbox, Wii U, PS3, PS4…) precisam ser copiados por você para a pasta de cada emulador.
 
 ## Controles
 | Ação | Teclado | Controle (XInput) |
@@ -36,29 +41,38 @@ padrão No-Intro, ex.: `Super Mario World (USA).sfc`. Desligue em Biblioteca →
 | Voltar | Esc / Backspace | B |
 | Configurar console | F2 | Start / Y |
 | Página | PgUp / PgDn | LB / RB |
-| Buscar | / ou Ctrl+F | — |
+| Buscar | `/` ou Ctrl+F | — |
+| Tela cheia | F11 | — |
 
-## Pastas (`%USERPROFILE%\EmuHub`, ou `EMUHUB_HOME`)
-`emulators\` (descompacte os emuladores aqui), `roms\` (pasta padrão, sempre varrida), `art\`, `config.json`, `library.json`.
+Dentro do jogo, quem controla tudo é o emulador. Save/load usam os atalhos padrão de cada um.
 
-## RetroArch
-Consoles retrô usam núcleos libretro. Instale o RetroArch em `emulators\` e baixe os núcleos pelo menu dele.
+## Pastas de dados
+`%USERPROFILE%\EmuHub` (ou a variável `EMUHUB_HOME`): `emulators\`, `roms\`, `art\` (capas), `config.json` e `library.json`.
 
-## Instalador
+## Compilar
+Requer o [.NET SDK 10](https://dotnet.microsoft.com/download).
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
+dotnet run --project EmuHub                                   # executar
+powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1   # gera dist\EmuHub-Setup.exe e dist\EmuHub.exe
 ```
-Gera `dist\EmuHub-Setup.exe` (assistente gráfico, sem administrador, atalhos, registro de desinstalação) e
-`dist\EmuHub.exe` (portátil). O app vai autossuficiente em um único arquivo, sem precisar instalar o .NET.
 Instalação silenciosa: `EmuHub-Setup.exe --silent [--dir "pasta"] [--no-desktop] [--no-startmenu] [--no-run]`.
-A desinstalação (Configurações do Windows ou `EmuHub.exe --uninstall`) mantém por padrão a pasta de dados `%USERPROFILE%\EmuHub`.
-O instalador não é assinado digitalmente, então o Windows SmartScreen pode avisar na primeira execução.
+O instalador não é assinado digitalmente, então o SmartScreen pode avisar na primeira execução.
 
-## Emuladores
-O EmuHub procura o emulador em `%USERPROFILE%\EmuHub\emulators` e também nas pastas da biblioteca (até 4 níveis de subpasta). Para cada console usa o primeiro emulador encontrado.
-`tools\download-emulators.ps1` baixa os emuladores open source das releases oficiais (confere o SHA-256 quando publicado). O Dolphin precisa ser baixado à mão em dolphin-emu.org.
-BIOS, firmware e chaves não são baixados: copie para a pasta de cada emulador.
+## Estrutura
+```
+EmuHub/            código do aplicativo (Core = lógica, Views = telas)
+scripts/           build do instalador e download dos emuladores
+EmuHub.slnx        solução
+```
 
-## Tela e atalhos
-Abre em tela cheia (F11 alterna). Os consoles preenchem a tela e se reajustam ao redimensionar.
-Save/load dentro do jogo usa os atalhos padrão de cada emulador. PCSX2: F1 salva, F3 carrega, F2 troca o bloco. DuckStation: F2 salva, F1 carrega, F3/F4 trocam o bloco.
+## Contribuir
+Pull requests são bem-vindos: novos consoles e emuladores entram em `EmuHub/Core/Catalog.cs`
+(nome, executáveis, argumentos de linha de comando) e `EmuHub/Core/SystemInfo.cs` (extensões e pastas).
+
+## Aviso legal
+Cada emulador tem a sua própria licença e é um projeto independente. Respeite as leis de direitos autorais do seu país:
+use apenas ROMs e BIOS de jogos e consoles que você possui. Este projeto não tem ligação com Nintendo, Sony, Sega, Microsoft,
+Atari ou outras empresas citadas, e os nomes são usados apenas para identificar os sistemas.
+
+## Licença
+[MIT](LICENSE)

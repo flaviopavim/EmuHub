@@ -1,0 +1,12 @@
+# build
+bin/
+obj/
+dist/
+*.user
+.vs/
+.idea/
+.vscode/
+# dados locais
+*.log
+library.json
+config.json
