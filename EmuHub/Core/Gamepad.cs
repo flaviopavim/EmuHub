@@ -17,9 +17,12 @@ public sealed class Gamepad : IDisposable
     [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
     static extern uint XInputGetState(uint index, out XState state);
 
-    const ushort Up = 0x1, Down = 0x2, Left = 0x4, Right = 0x8, Start = 0x10, LB = 0x100, RB = 0x200,
+    const ushort Up = 0x1, Down = 0x2, Left = 0x4, Right = 0x8, Start = 0x10, Select = 0x20, LB = 0x100, RB = 0x200,
         A = 0x1000, B = 0x2000, Y = 0x8000;
     const int Dead = 16000;
+    const int QuitHoldMs = 1000;
+    long _quitSince;
+    bool _quitSent;
 
     readonly DispatcherTimer _timer;
     readonly Dictionary<NavAction, long> _nextRepeat = new();
@@ -29,6 +32,8 @@ public sealed class Gamepad : IDisposable
     public event Action<NavAction>? Action;
     public int Connected { get; private set; }
     public event Action<int>? ConnectedChanged;
+    /// <summary>Start+Select held on any controller while navigation is disabled (a game is running).</summary>
+    public event Action? QuitRequested;
 
     public bool Enabled
     {
@@ -49,6 +54,7 @@ public sealed class Gamepad : IDisposable
 
         var pressed = new HashSet<NavAction>();
         int connected = 0;
+        bool quit = false;
         try
         {
             for (uint i = 0; i < 4; i++)
@@ -56,6 +62,7 @@ public sealed class Gamepad : IDisposable
                 if (XInputGetState(i, out var s) != 0) continue;
                 connected++;
                 var b = s.Buttons;
+                quit |= (b & (Start | Select)) == (Start | Select);
                 if ((b & Up) != 0 || s.LY > Dead) pressed.Add(NavAction.Up);
                 if ((b & Down) != 0 || s.LY < -Dead) pressed.Add(NavAction.Down);
                 if ((b & Left) != 0 || s.LX < -Dead) pressed.Add(NavAction.Left);
@@ -79,6 +86,7 @@ public sealed class Gamepad : IDisposable
         if (!_enabled)
         {
             _held.Clear();
+            CheckQuit(quit);
             return;
         }
 
@@ -114,6 +122,19 @@ public sealed class Gamepad : IDisposable
             {
                 _held.Remove(a);
             }
+        }
+    }
+
+    // fires once per press, only after the buttons were held for a while (games use Start+Select too)
+    void CheckQuit(bool held)
+    {
+        if (!held) { _quitSince = 0; _quitSent = false; return; }
+        long now = Environment.TickCount64;
+        if (_quitSince == 0) _quitSince = now;
+        else if (!_quitSent && now - _quitSince >= QuitHoldMs)
+        {
+            _quitSent = true;
+            QuitRequested?.Invoke();
         }
     }
 

@@ -113,6 +113,7 @@ public static class Loc
         ["status_cant_start"] = ["Could not start the game.", "Não foi possível iniciar o jogo.", "No se pudo iniciar el juego.", "ゲームを起動できませんでした。", "无法启动游戏。"],
         ["err_unknown"] = ["Unknown error.", "Erro desconhecido.", "Error desconocido.", "不明なエラー。", "未知错误。"],
         ["status_playing"] = ["▶ Playing: {0}  ({1})", "▶ Jogando: {0}  ({1})", "▶ Jugando: {0}  ({1})", "▶ プレイ中: {0}  ({1})", "▶ 正在游玩：{0}  ({1})"],
+        ["quit_hint"] = ["hold Start + Select to quit", "segure Start + Select para sair", "mantén Start + Select para salir", "Start + Select 長押しで終了", "长按 Start + Select 退出"],
         ["pad_none"] = ["no controller detected (keyboard active)", "nenhum controle detectado (teclado ativo)", "ningún mando detectado (teclado activo)", "コントローラー未検出（キーボード有効）", "未检测到手柄（键盘可用）"],
         ["pad_one"] = ["🎮 1 controller connected", "🎮 1 controle conectado", "🎮 1 mando conectado", "🎮 コントローラー 1 台接続", "🎮 已连接 1 个手柄"],
         ["pad_many"] = ["🎮 {0} controllers connected", "🎮 {0} controles conectados", "🎮 {0} mandos conectados", "🎮 コントローラー {0} 台接続", "🎮 已连接 {0} 个手柄"],

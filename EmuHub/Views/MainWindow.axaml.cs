@@ -33,6 +33,7 @@ public partial class MainWindow : Window
     Page _page = Page.Systems;
     int _selSys = -1, _selGame = -1;
     bool _running, _suppressSearch, _prefetched;
+    System.Diagnostics.Process? _game;
     readonly List<MontageColumn> _montage = new();
     readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
     DispatcherTimer? _anim;
@@ -95,6 +96,7 @@ public partial class MainWindow : Window
         // ---- keyboard and controller ----
         AddHandler(KeyDownEvent, OnKeyTunnel, RoutingStrategies.Tunnel);
         _pad.Action += a => Dispatcher.UIThread.Post(() => OnNav(a));
+        _pad.QuitRequested += () => { if (_game is { } p) _ = EmulatorLauncher.CloseAsync(p); };
         _pad.ConnectedChanged += _ => Dispatcher.UIThread.Post(UpdateStatus);
 
         Opened += async (_, _) =>
@@ -729,8 +731,10 @@ public partial class MainWindow : Window
 
         _running = true;
         _pad.Enabled = false; // the controller now belongs to the emulator
-        Status(Loc.T("status_playing", game.Name, emu.Name));
+        Status(Loc.T("status_playing", game.Name, emu.Name) + "  ·  " + Loc.T("quit_hint"));
+        _game = proc;
         try { await Task.Run(proc.WaitForExit); } catch { }
+        _game = null;
         _running = false;
         _pad.Enabled = true;
         Activate();

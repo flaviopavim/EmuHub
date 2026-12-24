@@ -92,6 +92,8 @@ Copy those into the emulator's own folder, under `%USERPROFILE%\EmuHub\emulators
 | Search | `/` or `Ctrl+F` | - |
 | Full screen | `F11` | - |
 
+Hold `Start` + `Select` for one second to close the emulator and return to EmuHub.
+
 Once a game is running the emulator is in charge. Save and load states use each emulator's own default hotkeys.
 
 ## How it works

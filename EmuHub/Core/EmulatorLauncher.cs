@@ -85,6 +85,24 @@ public static class EmulatorLauncher
         }
     }
 
+    /// <summary>
+    /// Asks the emulator to close, so it can flush its saves. If it is still open after a few seconds
+    /// (for instance, showing a confirmation the controller cannot answer), it is terminated.
+    /// </summary>
+    public static async Task CloseAsync(Process p)
+    {
+        try
+        {
+            if (p.HasExited) return;
+            p.Refresh();
+            p.CloseMainWindow();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await p.WaitForExitAsync(timeout.Token); }
+            catch (OperationCanceledException) { p.Kill(true); }
+        }
+        catch (Exception) { /* it closed by itself in the meantime */ }
+    }
+
     public static void OpenUrl(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
