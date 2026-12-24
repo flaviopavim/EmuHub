@@ -50,7 +50,7 @@ public static class EmulatorInstaller
     }
 
     /// <summary>True if EmuHub knows an official download for this emulator (or its libretro core).</summary>
-    public static bool CanInstall(EmulatorDef e) => e.Core != null || Sources.ContainsKey(e.Id);
+    public static bool CanInstall(EmulatorDef e) => e.Core != null || e.Id == "dolphin" || Sources.ContainsKey(e.Id);
 
     /// <summary>
     /// Downloads and installs the emulator. Returns null on success or a localized error message.
@@ -64,6 +64,7 @@ public static class EmulatorInstaller
         {
             if (emu.Core != null) return await InstallCoreAsync(cfg, emu, tmp, progress, ct);
 
+            if (emu.Id == "dolphin") return await InstallDolphinAsync(cfg, emu, tmp, progress, ct);
             if (!Sources.TryGetValue(emu.Id, out var src)) return Loc.T("err_no_auto", emu.Name);
             var (url, name, digest) = await FindAssetAsync(src, ct);
             if (url == null) return Loc.T("err_no_asset", emu.Name);
@@ -103,6 +104,19 @@ public static class EmulatorInstaller
         await DownloadAsync(string.Format(CoreUrl, emu.Core), zip, emu.Core!, progress, ct);
         ZipFile.ExtractToDirectory(zip, cores, true);
         return File.Exists(Path.Combine(cores, emu.Core + "_libretro.dll")) ? null : Loc.T("err_download", emu.Core!, "core");
+    }
+
+    // ---- Dolphin publishes its builds on its own site, not on GitHub releases ----
+    static async Task<string?> InstallDolphinAsync(AppConfig cfg, EmulatorDef emu, string tmp, IProgress<(double, string)> progress, CancellationToken ct)
+    {
+        var page = await Http.GetStringAsync("https://dolphin-emu.org/download/", ct);
+        var url = Regex.Match(page, @"https://dl\.dolphin-emu\.org/releases/[^""]+x64\.7z").Value;
+        if (url.Length == 0) return Loc.T("err_no_asset", emu.Name);
+        var file = Path.Combine(tmp, "dolphin.7z");
+        await DownloadAsync(url, file, emu.Name, progress, ct);
+        progress.Report((-1, Loc.T("inst_extracting")));
+        Extract(file, Path.Combine(cfg.EmulatorsRootDir, "Dolphin"));
+        return Finish(cfg, emu);
     }
 
     static string? Finish(AppConfig cfg, EmulatorDef emu)

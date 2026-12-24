@@ -154,6 +154,7 @@
             <Button x:Name="SurpriseBtn" Classes="surprise" />
             <CheckBox x:Name="OnlyWithGames" Margin="8,0,0,0" />
             <Button x:Name="LibraryBtn" Classes="ghost" />
+            <Button x:Name="SetupBtn" Classes="ghost" />
             <Button x:Name="SettingsBtn" Classes="ghost" />
             <Button x:Name="FullBtn" Classes="ghost" Content="⛶" />
             <Button x:Name="ExitBtn" Classes="ghost" />
@@ -274,6 +275,19 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" />
                       </Border>
                       <Image Classes="fade" Source="{Binding Cover}" Opacity="{Binding CoverOpacity}" Stretch="UniformToFill" />
+                      <!-- title over the cover (the card without cover already shows the name) -->
+                      <Border VerticalAlignment="Bottom" IsVisible="{Binding HasCover}" Padding="10,28,10,9">
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#000A0C11" Offset="0" />
+                            <GradientStop Color="#CC0A0C11" Offset="0.45" />
+                            <GradientStop Color="#F20A0C11" Offset="1" />
+                          </LinearGradientBrush>
+                        </Border.Background>
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="White"
+                                   TextWrapping="Wrap" TextAlignment="Center" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" />
+                      </Border>
                     </Grid>
                   </Border>
                 </DataTemplate>

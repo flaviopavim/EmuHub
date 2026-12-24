@@ -9,6 +9,8 @@ public sealed class AppConfig
     public bool OnlyWithGames { get; set; } = true;
     public bool DownloadArt { get; set; } = true;
     public bool AutoScan { get; set; } = true;
+    /// <summary>The automatic setup was already offered at startup.</summary>
+    public bool SetupOffered { get; set; }
 
     /// <summary>UI language code ("en", "pt", "es", "ja", "zh") or empty to follow the system language.</summary>
     public string Language { get; set; } = "";
@@ -44,9 +46,9 @@ public sealed class AppConfig
         if (SelectedEmulator.TryGetValue(s.Id, out var id))
         {
             var sel = s.Emulators.FirstOrDefault(e => e.Id == id);
-            if (sel != null && EmulatorLauncher.FindExe(this, sel) != null) return sel;
+            if (sel != null && EmulatorLauncher.IsReady(this, sel)) return sel;
         }
-        return s.Emulators.FirstOrDefault(e => EmulatorLauncher.FindExe(this, e) != null) ?? s.Emulators[0];
+        return s.Emulators.FirstOrDefault(e => EmulatorLauncher.IsReady(this, e)) ?? s.Emulators[0];
     }
 
     // ---------- persistence ----------

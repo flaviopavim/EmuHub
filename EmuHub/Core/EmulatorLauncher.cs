@@ -37,6 +37,14 @@ public static class EmulatorLauncher
         });
     }
 
+    /// <summary>Installed and, for RetroArch emulators, with its core present.</summary>
+    public static bool IsReady(AppConfig cfg, EmulatorDef emu)
+    {
+        var exe = FindExe(cfg, emu);
+        return exe != null && (emu.Core == null ||
+            File.Exists(Path.Combine(Path.GetDirectoryName(exe)!, "cores", emu.Core + "_libretro.dll")));
+    }
+
     public static (Process? Process, string? Error) Launch(AppConfig cfg, SystemDef sys, EmulatorDef emu, Game game)
     {
         var exe = FindExe(cfg, emu);

@@ -76,6 +76,7 @@ public partial class MainWindow : Window
         OnboardAdd.Click += async (_, _) => await OpenLibraryAsync();
         SettingsBtn.Click += async (_, _) => await OpenSettingsAsync();
         SystemsScroll.SizeChanged += (_, _) => RelayoutSystems();
+        SetupBtn.Click += async (_, _) => await AutoSetupAsync();
         SurpriseBtn.Click +=async (_, _) => await SurpriseAsync();
         FullBtn.Click += (_, _) => ToggleFullscreen();
         ExitBtn.Click += (_, _) => Close();
@@ -107,6 +108,7 @@ public partial class MainWindow : Window
             // first run without an index, or automatic refresh: scans in the background
             if (_cfg.AutoScan || _all.Count == 0) await RescanAsync();
             _ = PrefetchCoversAsync();
+            await OfferSetupAsync();
         };
         Closed += (_, _) => { _pad.Dispose(); _scanCts?.Cancel(); _anim?.Stop(); };
     }
@@ -119,6 +121,7 @@ public partial class MainWindow : Window
         OnlyWithGames.Content = Loc.T("chk_only");
         LibraryBtn.Content = Loc.T("btn_library");
         SettingsBtn.Content = Loc.T("btn_console");
+        SetupBtn.Content = Loc.T("btn_setup");
         ExitBtn.Content = Loc.T("btn_exit");
         ToolTip.SetTip(FullBtn, Loc.T("tip_fullscreen"));
         BackBtn.Content = Loc.T("btn_back");
@@ -327,7 +330,7 @@ public partial class MainWindow : Window
             int n = _bySystem.TryGetValue(s.Id, out var l) ? l.Count : 0;
             if (only && n == 0) continue;
             if (q.Length > 0 && !s.Name.Contains(q, StringComparison.OrdinalIgnoreCase)) continue;
-            bool ready = EmulatorLauncher.FindExe(_cfg, _cfg.EmulatorFor(s)) != null;
+            bool ready = EmulatorLauncher.IsReady(_cfg, _cfg.EmulatorFor(s));
             var vm = new SystemVM(s, n, ready, animate);
             _systems.Add(vm);
             _ = vm.LoadIconAsync(_cfg.DownloadArt);
@@ -457,7 +460,7 @@ public partial class MainWindow : Window
         if (_all.Count == 0) return;
         var rng = new Random();
         var ready = _all.Where(g => Catalog.Systems.FirstOrDefault(s => s.Id == g.SystemId) is { } s
-                                    && EmulatorLauncher.FindExe(_cfg, _cfg.EmulatorFor(s)) != null).ToList();
+                                    && EmulatorLauncher.IsReady(_cfg, _cfg.EmulatorFor(s))).ToList();
         if (ready.Count == 0) { await MessageBox.Show(this, "EmuHub", Loc.T("msg_none_ready")); return; }
         await PlayGameAsync(ready[rng.Next(ready.Count)], launch: true);
     }
@@ -704,7 +707,7 @@ public partial class MainWindow : Window
         var emu = _cfg.EmulatorFor(sys.Def);
 
         // Emulator not installed: offer to download and install it automatically.
-        if (EmulatorLauncher.FindExe(_cfg, emu) == null)
+        if (!EmulatorLauncher.IsReady(_cfg, emu))
         {
             var installable = EmulatorInstaller.CanInstall(emu)
                 ? emu
@@ -756,6 +759,44 @@ public partial class MainWindow : Window
         _all = LibraryService.Load();
         RebuildSystems();
         if (_page == Page.Games) BuildGames();
+        await OfferSetupAsync();
+    }
+
+    // =============================================================== automatic setup
+    /// <summary>Offers the automatic setup once, the first time there are games that cannot be played.</summary>
+    async Task OfferSetupAsync()
+    {
+        if (_cfg.SetupOffered || _running || OwnedWindows.Count > 0 || EmulatorSetup.Plan(_cfg, _all).Count == 0) return;
+        _cfg.SetupOffered = true;
+        _cfg.Save();
+        await AutoSetupAsync();
+    }
+
+    /// <summary>Installs the missing emulators, places the BIOS files and configures everything.</summary>
+    async Task AutoSetupAsync()
+    {
+        if (_running || OwnedWindows.Count > 0) return;
+        if (_all.Count == 0) { await OpenLibraryAsync(); return; }
+
+        var plan = EmulatorSetup.Plan(_cfg, _all);
+        if (plan.Count > 0)
+        {
+            var names = string.Join("\n", plan.Select(e => "  •  " + e.Name));
+            if (!await ConfirmBox.Ask(this, "EmuHub", Loc.T("setup_ask", names), Loc.T("inst_yes"), Loc.T("inst_no"))) return;
+        }
+
+        var (errors, missing) = await InstallDialog.SetupAsync(this, _cfg, plan, _all);
+        RebuildSystems();
+        if (_page == Page.Games) BuildGames();
+
+        var report = new List<string> { Loc.T(errors.Count == 0 ? "setup_done" : "setup_partial") };
+        report.AddRange(errors);
+        if (missing.Count > 0)
+        {
+            Directory.CreateDirectory(BiosFinder.DropDir);
+            report.Add(Loc.T("setup_bios", string.Join(", ", missing.Select(s => s.Name)), BiosFinder.DropDir));
+        }
+        await MessageBox.Show(this, "EmuHub", string.Join("\n\n", report));
     }
 
     // =============================================================== status

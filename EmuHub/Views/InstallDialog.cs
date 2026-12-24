@@ -55,6 +55,7 @@ public sealed class InstallDialog : Window
         var work = Task.Run(async () =>
         {
             error = await EmulatorInstaller.InstallAsync(cfg, emu, progress, dlg._cts.Token);
+            if (error == null) EmulatorSetup.Configure(cfg, BiosFinder.Find(cfg));
             Avalonia.Threading.Dispatcher.UIThread.Post(dlg.Close);
         });
         await dlg.ShowDialog(owner);
@@ -66,6 +67,45 @@ public sealed class InstallDialog : Window
             return false;
         }
         return true;
+    }
+
+    /// <summary>Installs every emulator of the plan, then places BIOS files and writes the configuration.</summary>
+    public static async Task<(List<string> Errors, List<SystemDef> MissingBios)> SetupAsync(
+        Window owner, AppConfig cfg, IReadOnlyList<EmulatorDef> plan, IReadOnlyList<Game> games)
+    {
+        var dlg = new InstallDialog("EmuHub") { Title = Loc.T("setup_title") };
+        var progress = new Progress<(double Percent, string Text)>(p =>
+        {
+            dlg._text.Text = p.Text;
+            dlg._bar.IsIndeterminate = p.Percent < 0;
+            if (p.Percent >= 0) dlg._bar.Value = p.Percent;
+        });
+
+        var errors = new List<string>();
+        var missing = new List<SystemDef>();
+        var work = Task.Run(async () =>
+        {
+            try
+            {
+                var ct = dlg._cts.Token;
+                foreach (var emu in plan)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var error = await EmulatorInstaller.InstallAsync(cfg, emu, progress, ct);
+                    if (error != null) errors.Add(error);
+                }
+                ((IProgress<(double, string)>)progress).Report((-1, Loc.T("setup_configuring")));
+                var bios = BiosFinder.Find(cfg, ct);
+                EmulatorSetup.Configure(cfg, bios);
+                missing = EmulatorSetup.MissingBios(games, bios);
+            }
+            catch (OperationCanceledException) { errors.Add(Loc.T("err_cancelled")); }
+            catch (Exception ex) { errors.Add(ex.Message); }
+            finally { Avalonia.Threading.Dispatcher.UIThread.Post(dlg.Close); }
+        });
+        await dlg.ShowDialog(owner);
+        await work;
+        return (errors, missing);
     }
 
     /// <summary>Rough download size to show in the question (MB).</summary>

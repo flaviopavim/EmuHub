@@ -25,6 +25,25 @@ internal static class Program
             return error == null ? 0 : 1;
         }
 
+        // Headless automatic setup for every console with games:  EmuHub.exe --auto-setup
+        if (args.Contains("--auto-setup"))
+        {
+            var cfg = AppConfig.Load();
+            var games = LibraryService.Load();
+            var log = new Progress<(double, string)>(p => Console.WriteLine(p.Item2));
+            int failed = 0;
+            foreach (var emu in EmulatorSetup.Plan(cfg, games))
+            {
+                var error = EmulatorInstaller.InstallAsync(cfg, emu, log, CancellationToken.None).GetAwaiter().GetResult();
+                Console.WriteLine(emu.Name + ": " + (error ?? "OK"));
+                if (error != null) failed++;
+            }
+            var bios = BiosFinder.Find(cfg);
+            EmulatorSetup.Configure(cfg, bios);
+            foreach (var s in EmulatorSetup.MissingBios(games, bios)) Console.WriteLine("BIOS missing: " + s.Name);
+            return failed == 0 ? 0 : 1;
+        }
+
         bool silent = args.Contains("--silent");
 
         if (args.Contains("--uninstall"))
